@@ -21,6 +21,17 @@ npx.cmd bmad-method@latest install
 
 ## Démarrer en local
 
+### Préparer le dépôt public (story 1.1)
+
+Avec Node.js 24 LTS et PostgreSQL 17, utilisez une base locale dédiée. Appliquez `db/001-depot-public.sql` en tant qu’administrateur PostgreSQL. Dans cette même base, accordez `nova_deposit` au compte PostgreSQL du serveur et ajoutez un contact fictif :
+
+```sql
+GRANT nova_deposit TO nova_preview;
+INSERT INTO nova.support_settings (email) VALUES ('assistance@nova-services.example');
+```
+
+Créez au préalable le compte `nova_preview` avec un mot de passe et reportez sa chaîne de connexion dans `NOVA_DEPOSIT_DATABASE_URL` dans `.env.local` (voir `.env.example`). Le dépôt local fonctionne avec les deux variables publiques Supabase vides. L’enregistrement place la confirmation en attente dans la base.
+
 ### Configurer Supabase
 
 Les SDK `@supabase/supabase-js` et `@supabase/ssr` sont installés. Pour connecter votre projet Supabase, récupérez son URL et sa clé publique **publishable** dans le panneau **Connect** du dashboard Supabase, puis créez votre configuration locale :
@@ -48,7 +59,7 @@ const supabase = await createClient();
 const { data, error } = await supabase.auth.getClaims();
 ```
 
-Le proxy `src/proxy.ts` rafraîchit les sessions par cookies sans imposer d’authentification sur l’accueil. Sans configuration, l’accueil fonctionne et les factories Supabase expliquent quelles variables renseigner. La vérification de droits reste obligatoire dans chaque future action ou route privée. Les accès aux tables avec la clé publique doivent être autorisés par vos politiques Row Level Security (RLS).
+Le proxy `src/proxy.ts` rafraîchit les sessions par cookies sans imposer d’authentification sur l’accueil. Les factories Supabase expliquent quelles variables renseigner. La vérification de droits reste obligatoire dans chaque future action ou route privée. Les accès aux tables avec la clé publique doivent être autorisés par vos politiques Row Level Security (RLS).
 
 Les futurs Route Handlers qui modifient une session doivent renvoyer une réponse privée non mise en cache (`Cache-Control: private, no-store`) et ne doivent pas être configurés en rendu statique. Le proxy applique les en-têtes anti-cache du SDK lors de son propre rafraîchissement.
 
@@ -58,7 +69,7 @@ Référence : [guide Supabase pour Next.js](https://supabase.com/docs/guides/aut
 
 ### Lancer Next.js
 
-Node.js **22 ou plus récent** et npm doivent être installés (prérequis des SDK Supabase). Après une première installation de Node.js, ouvrez un nouveau terminal pour actualiser le PATH.
+Installez Node.js **24 LTS** et npm. Après une première installation de Node.js, ouvrez un nouveau terminal pour actualiser le PATH.
 
 Depuis ce dossier :
 
@@ -83,7 +94,7 @@ npm.cmd run build
 npm.cmd start
 ```
 
-`start` lance la version de production après une compilation réussie. Le modèle utilise Google Fonts ; la compilation initiale nécessite un accès Internet pour télécharger les polices.
+`start` lance la version de production après une compilation réussie.
 
 `test` vérifie la configuration et la gestion des cookies/en-têtes de session Supabase avec un SDK simulé ; il ne teste pas la connexion à un projet distant.
 

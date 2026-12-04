@@ -1,0 +1,78 @@
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created, ready for development
+#   - in-progress: Developer actively working on implementation
+#   - review: Implementation complete, ready for review
+#   - done: Story completed
+
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when its first story starts (via build's sprint sync)
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; the status view surfaces open ones
+generated: 12-04-2026 11:31
+last_updated: 12-04-2026 11:31
+project: projet-ia
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+development_status:
+  epic-1: in-progress
+  1-1-déposer-une-demande-sans-compte: done
+  1-2-retrouver-le-résultat-d-un-envoi-interrompu: backlog
+  1-3-entrer-dans-l-espace-interne-et-en-sortir: backlog
+  1-4-parcourir-les-demandes-à-traiter: backlog
+  1-5-rechercher-et-filtrer-les-demandes: backlog
+  1-6-lire-le-dépôt-original-et-revenir-à-la-liste: backlog
+  1-7-changer-le-statut-et-voir-son-historique: backlog
+  1-8-garder-ma-saisie-si-quelqu-un-a-déjà-modifié-la-demande: backlog
+  epic-1-retrospective: optional
+
+  epic-2: backlog
+  2-1-connaître-l-état-de-mon-email-de-confirmation: backlog
+  2-2-suivre-les-tentatives-automatiques: backlog
+  2-3-relancer-la-confirmation-à-l-adresse-initiale: backlog
+  epic-2-retrospective: optional
+
+  epic-3: backlog
+  3-1-inviter-une-personne-et-voir-son-activation: backlog
+  3-2-retrouver-l-accès-à-mon-compte: backlog
+  3-3-retirer-ou-rendre-les-accès-d-un-collègue: backlog
+  3-4-tenir-les-catégories-à-jour: backlog
+  3-5-mettre-à-jour-le-contact-de-support: backlog
+  epic-3-retrospective: optional
+
+  epic-4: backlog
+  4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: backlog
+  4-2-vérifier-les-accès-autorisés-et-interdits: backlog
+  4-3-tester-les-limites-de-dépôt-et-de-connexion: backlog
+  4-4-parcourir-le-site-au-clavier-et-sur-téléphone: backlog
+  4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: backlog
+  4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: backlog
+  4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: backlog
+  4-8-informer-les-demandeurs-et-exercer-leurs-droits: backlog
+  4-9-décider-si-le-pilote-peut-ouvrir: backlog
+  epic-4-retrospective: optional
+
+  epic-5: backlog
+  5-1-faire-la-revue-quotidienne-pendant-le-pilote: backlog
+  5-2-décider-de-la-généralisation: backlog
+  epic-5-retrospective: optional
