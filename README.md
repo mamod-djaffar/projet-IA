@@ -98,4 +98,6 @@ npm.cmd start
 
 `test` vérifie la configuration et la gestion des cookies/en-têtes de session Supabase avec un SDK simulé ; il ne teste pas la connexion à un projet distant.
 
+Le test de reprise du dépôt s’exécute aussi quand `NOVA_DEPOSIT_TEST_URL` désigne le serveur sur `127.0.0.1` et `NOVA_DEPOSIT_TEST_DATABASE_URL` contient la connexion d’administration à la base locale isolée `nova_story12_test`. Le serveur doit utiliser cette même base préparée avec la migration et un contact fictif. Le test ajoute puis retire ses données fictives.
+
 Sous PowerShell, `npm.cmd` évite les restrictions éventuelles sur les scripts `npm.ps1`. Les commandes `npm` habituelles fonctionnent également lorsque la politique d’exécution les autorise.

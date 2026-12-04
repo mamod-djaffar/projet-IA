@@ -13,9 +13,9 @@ export type Errors = Partial<Record<Field, string>>;
 export type Category = { id: string; name: string };
 export type SubmissionResult =
   | { status: "ok"; reference: string }
-  | { status: "invalid"; errors: Errors }
+  | { status: "invalid"; errors: Errors; categoryUnavailable?: true }
   | { status: "limited"; retryAfter: number }
-  | { status: "conflict" | "unavailable" };
+  | { status: "conflict" | "failed" | "unavailable" };
 
 export const emptyValues: Values = {
   name: "", email: "", phone: "", subject: "", category: "", description: "",

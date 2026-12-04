@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-04-2026 11:31
+last_updated: 12-04-2026 12:09
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -37,7 +37,7 @@ story_location: _bmad-output/implementation-artifacts
 development_status:
   epic-1: in-progress
   1-1-déposer-une-demande-sans-compte: done
-  1-2-retrouver-le-résultat-d-un-envoi-interrompu: backlog
+  1-2-retrouver-le-résultat-d-un-envoi-interrompu: done
   1-3-entrer-dans-l-espace-interne-et-en-sortir: backlog
   1-4-parcourir-les-demandes-à-traiter: backlog
   1-5-rechercher-et-filtrer-les-demandes: backlog

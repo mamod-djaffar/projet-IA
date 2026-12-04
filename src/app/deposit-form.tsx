@@ -9,6 +9,9 @@ import {
 const subscribeToHydration = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
+const uncertainMessage = "Nous n’avons pas pu vérifier le résultat de l’envoi. Votre saisie est conservée. Réessayez pour retrouver la même demande si elle a été enregistrée.";
+
+type Notice = { kind: "uncertain" | "failed" | "limited" | "conflict"; message: string };
 
 function FieldRow({
   field, help, error, children,
@@ -24,20 +27,23 @@ function FieldRow({
 }
 
 export default function DepositForm({
-  categories, supportEmail,
+  categories: initialCategories, supportEmail,
 }: { categories: Category[]; supportEmail: string }) {
   const [values, setValues] = useState<Values>(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [reference, setReference] = useState("");
   const [pending, setPending] = useState(false);
+  const [categories, setCategories] = useState(initialCategories);
+  const [categoryRefresh, setCategoryRefresh] = useState<"idle" | "loading" | "unavailable" | "empty">("idle");
   const ready = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const submitting = useRef(false);
-  const key = useRef("");
+  const attempt = useRef<{ key: string; values: Values } | null>(null);
   const errorBox = useRef<HTMLDivElement>(null);
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
   const dirty = !reference && fieldOrder.some((field) => values[field] !== "");
   const invalidFields = fieldOrder.filter((field) => errors[field]);
+  const retrySame = notice?.kind === "uncertain";
 
   useEffect(() => {
     if (!dirty) return;
@@ -49,7 +55,7 @@ export default function DepositForm({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  useEffect(() => { errorBox.current?.focus(); }, [errors, message]);
+  useEffect(() => { errorBox.current?.focus(); }, [errors, notice]);
   useEffect(() => { if (reference) confirmationTitle.current?.focus(); }, [reference]);
 
   function control(field: Field, hasHelp = false) {
@@ -68,39 +74,73 @@ export default function DepositForm({
     };
   }
 
+  async function refreshCategories() {
+    setCategoryRefresh("loading");
+    try {
+      const response = await fetch("/api/demandes/categories", { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error("Actualisation indisponible");
+      const result = await response.json() as { categories: Category[] };
+      if (!Array.isArray(result.categories)) throw new Error("Liste de catégories absente");
+      setCategories(result.categories);
+      setCategoryRefresh(result.categories.length ? "idle" : "empty");
+    } catch {
+      setCategoryRefresh("unavailable");
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    const fieldErrors = validate(values);
+    if (submitting.current || !categories.length || notice?.kind === "conflict") return;
+    const submittedValues = retrySame && attempt.current ? attempt.current.values : values;
+    const fieldErrors = validate(submittedValues);
     setErrors(fieldErrors);
-    setMessage("");
+    setNotice(null);
     if (Object.keys(fieldErrors).length) return;
 
     submitting.current = true;
     setPending(true);
     try {
-      key.current ||= crypto.randomUUID();
+      attempt.current = { key: attempt.current?.key ?? crypto.randomUUID(), values: submittedValues };
       const response = await fetch("/api/demandes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: key.current, values }),
+        body: JSON.stringify(attempt.current),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json() as SubmissionResult;
       switch (result.status) {
-        case "ok": setReference(result.reference); break;
-        case "invalid": setErrors(result.errors); break;
+        case "ok":
+          if (!response.ok || typeof result.reference !== "string" || !result.reference.trim()) {
+            setNotice({ kind: "uncertain", message: "" });
+          } else {
+            setReference(result.reference);
+          }
+          break;
+        case "invalid":
+          setErrors(result.errors);
+          if (result.categoryUnavailable) {
+            setCategories([]);
+            setValues((current) => ({ ...current, category: "" }));
+            await refreshCategories();
+          }
+          break;
         case "limited":
-          setMessage(`Trop de tentatives rapprochées. Réessayez dans ${result.retryAfter} secondes.`);
+          setNotice({ kind: retrySame ? "uncertain" : "limited", message: `Trop de tentatives rapprochées. Réessayez dans ${result.retryAfter} secondes.` });
+          break;
+        case "failed":
+          setNotice(retrySame ? { kind: "uncertain", message: "" } : {
+            kind: "failed",
+            message: "Votre demande n’a pas pu être enregistrée. Votre saisie est conservée. Vous pouvez la corriger ou réessayer.",
+          });
           break;
         case "conflict":
-          setMessage("Cet envoi a déjà été enregistré avec une autre saisie. Contactez le support si nécessaire.");
+          setNotice({ kind: "conflict", message: "Le contenu de cet envoi ne correspond pas à celui déjà enregistré. Contactez le support." });
           break;
         default:
-          setMessage("Nous n’avons pas pu confirmer l’enregistrement. Votre saisie est conservée.");
+          setNotice({ kind: "uncertain", message: "" });
       }
     } catch {
-      setMessage("Nous n’avons pas pu confirmer l’enregistrement. Votre saisie est conservée.");
+      setNotice({ kind: "uncertain", message: "" });
     } finally {
       submitting.current = false;
       setPending(false);
@@ -116,6 +156,9 @@ export default function DepositForm({
           <p className="reference-label">Référence de votre demande</p>
           <p className="reference" role="status">{reference}</p>
           <p>L’email de confirmation est à envoyer.</p>
+          <div className="form-actions">
+            <button type="button" onClick={() => window.location.reload()}>Déposer une autre demande</button>
+          </div>
         </section>
       ) : (
         <>
@@ -124,9 +167,10 @@ export default function DepositForm({
             <p>Décrivez votre besoin. Une référence vous sera communiquée après l’enregistrement.</p>
           </div>
           <form className="panel" method="post" action="/api/demandes" noValidate onSubmit={submit} aria-busy={pending}>
-            {(invalidFields.length > 0 || message) && (
+            {(invalidFields.length > 0 || notice) && (
               <div className="error-summary" role="alert" ref={errorBox} tabIndex={-1}>
-                {message && <p>{message}</p>}
+                {retrySame && <p>{uncertainMessage}</p>}
+                {notice?.message && <p>{notice.message}</p>}
                 {invalidFields.length > 0 && (
                   <>
                     <p><strong>Vérifiez les champs indiqués. Votre saisie est conservée.</strong></p>
@@ -140,7 +184,7 @@ export default function DepositForm({
               </div>
             )}
             <p className="required-note">Tous les champs sont obligatoires.</p>
-            <fieldset disabled={pending || !ready}>
+            <fieldset disabled={pending || retrySame || !ready}>
               <legend>Vos coordonnées</legend>
               <div className="contact-fields">
                 <FieldRow field="name" help="120 caractères maximum." error={errors.name}>
@@ -154,17 +198,22 @@ export default function DepositForm({
                 <input {...control("phone", true)} type="tel" autoComplete="tel" />
               </FieldRow>
             </fieldset>
-            <fieldset disabled={pending || !ready}>
+            <fieldset disabled={pending || retrySame || !ready}>
               <legend>Votre demande</legend>
               <FieldRow field="subject" help="150 caractères maximum." error={errors.subject}>
                 <input {...control("subject", true)} />
               </FieldRow>
               <FieldRow field="category" error={errors.category}>
-                <select {...control("category")}>
+                <select {...control("category")} disabled={!categories.length}>
                   <option value="">Choisissez une catégorie</option>
                   {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </select>
               </FieldRow>
+              {(categoryRefresh === "unavailable" || categoryRefresh === "empty") && (
+                <p className="field-help" role="status">
+                  {categoryRefresh === "unavailable" ? "Impossible d’actualiser la liste des catégories." : "Aucune catégorie n’est disponible pour le moment."}
+                </p>
+              )}
               <FieldRow field="description" help="Ne communiquez aucun mot de passe, secret ou donnée sensible." error={errors.description}>
                 <textarea {...control("description", true)} aria-describedby={`${control("description", true)["aria-describedby"]} description-count`} rows={6} />
                 <p className="field-help character-count" id="description-count">
@@ -173,9 +222,15 @@ export default function DepositForm({
               </FieldRow>
             </fieldset>
             <div className="form-actions">
-              <button type="submit" disabled={pending || !ready}>
-                {pending ? "Enregistrement…" : "Envoyer ma demande"}
-              </button>
+              {!categories.length && !pending ? (
+                <button type="button" disabled={categoryRefresh === "loading"} onClick={refreshCategories}>
+                  {categoryRefresh === "loading" ? "Actualisation des catégories…" : "Actualiser les catégories"}
+                </button>
+              ) : (
+                <button type="submit" disabled={pending || !ready || notice?.kind === "conflict"}>
+                  {pending ? "Enregistrement…" : retrySame ? "Réessayer le même envoi" : notice?.kind === "failed" ? "Réessayer" : "Envoyer ma demande"}
+                </button>
+              )}
             </div>
             <details className="privacy">
               <summary>Vos données personnelles</summary>

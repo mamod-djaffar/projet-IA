@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { Pool } from "pg";
+import { DatabaseError, Pool } from "pg";
 import type { Category, SubmissionResult, Values } from "./fields";
 
 const localPools = globalThis as typeof globalThis & { novaDepositPool?: Pool };
@@ -28,15 +28,19 @@ function database() {
   return pool;
 }
 
+export async function readActiveCategories() {
+  const { rows } = await database().query<Category>("SELECT id, name FROM nova.active_categories ORDER BY name");
+  return rows;
+}
+
 export async function readPublicSettings() {
-  const db = database();
   const [categories, support] = await Promise.all([
-    db.query<Category>("SELECT id, name FROM nova.active_categories ORDER BY name"),
-    db.query<{ email: string }>("SELECT email FROM nova.support_settings"),
+    readActiveCategories(),
+    database().query<{ email: string }>("SELECT email FROM nova.support_settings"),
   ]);
   const email = support.rows[0]?.email;
   if (!email) throw new Error("Contact de support absent.");
-  return { categories: categories.rows, supportEmail: email };
+  return { categories, supportEmail: email };
 }
 
 export function depositNetworkKey(headers: Headers) {
@@ -52,12 +56,20 @@ export function depositNetworkKey(headers: Headers) {
 }
 
 export async function saveDeposit(key: string, networkKey: string, values: Values) {
-  const result = await database().query<{
-    result: SubmissionResult | { status: "category" };
-  }>(
-    "SELECT nova.submit_request($1, $2, $3, $4, $5, $6, $7, $8) AS result",
-    [key, networkKey, values.category, values.name, values.email.trim(),
-      values.phone, values.subject, values.description],
-  );
-  return result.rows[0].result;
+  try {
+    const result = await database().query<{ result: SubmissionResult | { status: "category" } }>(
+      "SELECT nova.submit_request($1, $2, $3, $4, $5, $6, $7, $8) AS result",
+      [key, networkKey, values.category, values.name, values.email.trim(),
+        values.phone, values.subject, values.description],
+    );
+    return result.rows[0].result;
+  } catch (error) {
+    // Un rejet SQL de cette instruction unique annule ses écritures. En cas de perte
+    // de connexion ou de résultat inconnu, la tentative doit rester récupérable.
+    if (error instanceof DatabaseError && error.severity === "ERROR" &&
+      error.code && !error.code.startsWith("08") && error.code !== "40003") {
+      return { status: "failed" } as const;
+    }
+    throw error;
+  }
 }

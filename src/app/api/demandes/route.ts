@@ -31,9 +31,15 @@ export async function POST(request: Request) {
     switch (result.status) {
       case "ok": return respond(result, 200);
       case "category":
-        return respond({ status: "invalid", errors: { category: "Cette catégorie n’est plus disponible." } }, 422);
+        return respond({
+          status: "invalid", categoryUnavailable: true,
+          errors: { category: "Cette catégorie n’est plus disponible. Choisissez une catégorie active." },
+        }, 422);
       case "limited": return respond(result, 429);
       case "conflict": return respond(result, 409);
+      case "failed":
+        console.error("La base a refusé le dépôt.");
+        return respond(result, 503);
       default: return respond({ status: "unavailable" }, 503);
     }
   } catch {
