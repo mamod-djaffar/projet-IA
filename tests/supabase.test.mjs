@@ -1,29 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
+import { loadModule as loadSource } from "./helpers/load-module.mjs";
 
 const require = createRequire(import.meta.url);
 const { NextRequest, NextResponse } = require("next/server");
 
 // Charger les modules TS réels avec un environnement isolé et un SDK simulé.
-function loadModule(name, env, dependencies = {}) {
-  const source = readFileSync(
-    new URL(`../src/lib/supabase/${name}.ts`, import.meta.url),
-    "utf8",
-  );
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  });
-  const exports = {};
-  runInNewContext(outputText, {
-    exports,
-    process: { env },
-    require: (id) => (id in dependencies ? dependencies[id] : require(id)),
-  });
-  return exports;
+function loadModule(name, env, dependencies) {
+  return loadSource(`lib/supabase/${name}`, env, dependencies);
 }
 
 function loadProxy(env, createServerClient) {

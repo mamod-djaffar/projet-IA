@@ -2,13 +2,15 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getSupabaseConfig } from "./config";
+import { authCookieName, authCookieOptions, authFetch, getSupabaseServerConfig } from "./config";
 
 export async function createClient() {
-  const { url, key } = getSupabaseConfig();
+  const { url, key } = getSupabaseServerConfig();
   const cookieStore = await cookies();
 
   return createServerClient(url, key, {
+    cookieOptions: authCookieOptions,
+    global: { fetch: authFetch },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
@@ -23,4 +25,11 @@ export async function createClient() {
       },
     },
   });
+}
+
+export async function clearSessionCookies() {
+  const store = await cookies();
+  for (const { name } of store.getAll()) {
+    if (name === authCookieName || name.startsWith(`${authCookieName}.`)) store.delete(name);
+  }
 }

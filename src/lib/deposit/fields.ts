@@ -11,6 +11,16 @@ export type Field = keyof typeof fields;
 export type Values = Record<Field, string>;
 export type Errors = Partial<Record<Field, string>>;
 export type Category = { id: string; name: string };
+export const submissionKeyPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+export const confirmationMessages = {
+  pending: "L’email de confirmation est à envoyer.",
+  accepted: "Le service d’envoi a accepté l’email de confirmation. Sa réception n’est pas encore vérifiée.",
+  failed: "L’email de confirmation n’a pas pu être envoyé. Conservez votre référence. Vous n’avez pas à déposer une nouvelle demande.",
+} as const;
+export type ConfirmationState = keyof typeof confirmationMessages;
+export function isConfirmationState(value: unknown): value is ConfirmationState {
+  return typeof value === "string" && Object.hasOwn(confirmationMessages, value);
+}
 export type SubmissionResult =
   | { status: "ok"; reference: string }
   | { status: "invalid"; errors: Errors; categoryUnavailable?: true }

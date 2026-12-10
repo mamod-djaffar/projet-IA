@@ -1,4 +1,4 @@
-import { readValues, validate, type SubmissionResult } from "@/lib/deposit/fields";
+import { readValues, submissionKeyPattern, validate, type SubmissionResult } from "@/lib/deposit/fields";
 import { depositNetworkKey, saveDeposit } from "@/lib/deposit/store";
 
 function respond(result: SubmissionResult, status: number) {
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   }
   const { key } = data;
   const values = readValues(data.values);
-  if (typeof key !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key) || !values) {
+  if (typeof key !== "string" || !submissionKeyPattern.test(key) || !values) {
     return respond({ status: "unavailable" }, 400);
   }
   const errors = validate(values);

@@ -5,6 +5,7 @@ import {
   emptyValues, fields, fieldOrder, validate,
   type Category, type Errors, type Field, type SubmissionResult, type Values,
 } from "@/lib/deposit/fields";
+import ConfirmationEmailStatus from "./confirmation-email-status";
 
 const subscribeToHydration = () => () => {};
 const clientReady = () => true;
@@ -32,7 +33,7 @@ export default function DepositForm({
   const [values, setValues] = useState<Values>(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [reference, setReference] = useState("");
+  const [confirmation, setConfirmation] = useState<{ reference: string; key: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [categories, setCategories] = useState(initialCategories);
   const [categoryRefresh, setCategoryRefresh] = useState<"idle" | "loading" | "unavailable" | "empty">("idle");
@@ -41,7 +42,7 @@ export default function DepositForm({
   const attempt = useRef<{ key: string; values: Values } | null>(null);
   const errorBox = useRef<HTMLDivElement>(null);
   const confirmationTitle = useRef<HTMLHeadingElement>(null);
-  const dirty = !reference && fieldOrder.some((field) => values[field] !== "");
+  const dirty = !confirmation && fieldOrder.some((field) => values[field] !== "");
   const invalidFields = fieldOrder.filter((field) => errors[field]);
   const retrySame = notice?.kind === "uncertain";
 
@@ -56,7 +57,7 @@ export default function DepositForm({
   }, [dirty]);
 
   useEffect(() => { errorBox.current?.focus(); }, [errors, notice]);
-  useEffect(() => { if (reference) confirmationTitle.current?.focus(); }, [reference]);
+  useEffect(() => { if (confirmation) confirmationTitle.current?.focus(); }, [confirmation]);
 
   function control(field: Field, hasHelp = false) {
     const describedBy = [hasHelp ? `${field}-help` : "", errors[field] ? `${field}-error` : ""]
@@ -100,11 +101,12 @@ export default function DepositForm({
     submitting.current = true;
     setPending(true);
     try {
-      attempt.current = { key: attempt.current?.key ?? crypto.randomUUID(), values: submittedValues };
+      const submitted = { key: attempt.current?.key ?? crypto.randomUUID(), values: submittedValues };
+      attempt.current = submitted;
       const response = await fetch("/api/demandes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(attempt.current),
+        body: JSON.stringify(submitted),
         signal: AbortSignal.timeout(12000),
       });
       const result = await response.json() as SubmissionResult;
@@ -113,7 +115,7 @@ export default function DepositForm({
           if (!response.ok || typeof result.reference !== "string" || !result.reference.trim()) {
             setNotice({ kind: "uncertain", message: "" });
           } else {
-            setReference(result.reference);
+            setConfirmation({ reference: result.reference, key: submitted.key });
           }
           break;
         case "invalid":
@@ -149,13 +151,13 @@ export default function DepositForm({
 
   return (
     <>
-      {reference ? (
+      {confirmation ? (
         <section className="panel confirmation" aria-labelledby="confirmation">
           <h1 ref={confirmationTitle} id="confirmation" tabIndex={-1}>Votre demande est enregistrée</h1>
           <p>Conservez cette référence pour vos échanges avec Nova Services.</p>
           <p className="reference-label">Référence de votre demande</p>
-          <p className="reference" role="status">{reference}</p>
-          <p>L’email de confirmation est à envoyer.</p>
+          <p className="reference" role="status">{confirmation.reference}</p>
+          <ConfirmationEmailStatus reference={confirmation.reference} submissionKey={confirmation.key} />
           <div className="form-actions">
             <button type="button" onClick={() => window.location.reload()}>Déposer une autre demande</button>
           </div>

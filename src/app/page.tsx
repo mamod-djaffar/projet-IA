@@ -32,7 +32,11 @@ export default function Home() {
       <a className="skip-link" href="#contenu">Aller au contenu</a>
       <header className="site-header">
         <span className="brand">Nova Services</span>
-        <span>Espace clients et prospects</span>
+        <div className="public-header-links">
+          <span>Espace clients et prospects</span>
+          {/* Un départ complet déclenche l’avertissement du formulaire. */}
+          <a className="public-return" href="/connexion">Espace interne</a>
+        </div>
       </header>
       <main className="deposit-page" id="contenu" tabIndex={-1}>
         <Suspense fallback={(

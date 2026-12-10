@@ -1,17 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseConfig, isSupabaseConfigured } from "./config";
+import { authCookieOptions, authFetch, getSupabaseServerConfig } from "./config";
 
 export async function updateSession(request: NextRequest) {
-  // La page d'accueil reste accessible avant la configuration de Supabase.
-  if (!isSupabaseConfigured()) {
+  let settings;
+  try {
+    settings = getSupabaseServerConfig();
+  } catch {
     return NextResponse.next({ request });
   }
-
-  const { url, key } = getSupabaseConfig();
+  const { url, key } = settings;
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: authCookieOptions,
+    global: { fetch: authFetch },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {
@@ -43,9 +46,12 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Vérifie le jeton et déclenche son rafraîchissement si nécessaire.
-  // Les futures actions/routes privées devront aussi vérifier leurs droits.
-  await supabase.auth.getClaims();
+  // Renouvelle les cookies. Les écrans vérifient ensuite la session et les droits.
+  try {
+    await supabase.auth.getClaims();
+  } catch {
+    // L'écran traite l'indisponibilité sans exposer de détails du fournisseur.
+  }
 
   return response;
 }
