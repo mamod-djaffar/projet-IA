@@ -1,10 +1,13 @@
-param([switch]$Detail, [switch]$Traitement, [switch]$TraitementSeul, [switch]$RechercheSeule, [switch]$TraitementEtRecherche, [switch]$SuiviEmail)
+param([switch]$Detail, [switch]$Traitement, [switch]$TraitementSeul, [switch]$RechercheSeule, [switch]$TraitementEtRecherche, [switch]$SuiviEmail, [switch]$Accessibilite)
 
 $ErrorActionPreference = 'Stop'
 if (($RechercheSeule -or $TraitementEtRecherche) -and ($Detail -or $Traitement -or $TraitementSeul -or ($RechercheSeule -and $TraitementEtRecherche))) {
     throw 'Choisissez un seul mode de recette ciblée.'
 }
-$targeted = $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche
+if ($Accessibilite -and ($Detail -or $Traitement -or $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $SuiviEmail)) {
+    throw 'La recette accessibilite doit etre executee seule.'
+}
+$targeted = $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $Accessibilite
 if ($SuiviEmail -and -not ($Traitement -or $TraitementSeul -or $TraitementEtRecherche)) {
     throw 'SuiviEmail nécessite un scénario de traitement et les deux migrations de confirmation.'
 }
@@ -20,7 +23,7 @@ $startInfo.UseShellExecute = $false
 $accounts = [ordered]@{
     NOVA_RECETTE_ADMIN = 'administrateur fictif'
 }
-if (-not $RechercheSeule) { $accounts['NOVA_RECETTE_COLLABORATEUR'] = 'collaborateur fictif actif' }
+if (-not $RechercheSeule -and -not $Accessibilite) { $accounts['NOVA_RECETTE_COLLABORATEUR'] = 'collaborateur fictif actif' }
 if (-not $targeted) { $accounts['NOVA_RECETTE_DESACTIVE'] = 'collaborateur fictif désactivé' }
 
 try {
@@ -42,6 +45,7 @@ try {
     $startInfo.EnvironmentVariables['NOVA_RECETTE_TRAITEMENT_SEUL'] = if ($TraitementSeul -or $TraitementEtRecherche) { '1' } else { '0' }
     $startInfo.EnvironmentVariables['NOVA_RECETTE_RECHERCHE_SEULE'] = if ($RechercheSeule -or $TraitementEtRecherche) { '1' } else { '0' }
     $startInfo.EnvironmentVariables['NOVA_RECETTE_SUIVI_EMAIL'] = if ($SuiviEmail) { '1' } else { '0' }
+    $startInfo.EnvironmentVariables['NOVA_RECETTE_ACCESSIBILITE'] = if ($Accessibilite) { '1' } else { '0' }
     $startInfo.EnvironmentVariables.Remove('DEBUG')
     $startInfo.EnvironmentVariables.Remove('PWDEBUG')
     $runner = [System.Diagnostics.Process]::Start($startInfo)
@@ -55,5 +59,6 @@ try {
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_TRAITEMENT_SEUL')
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_RECHERCHE_SEULE')
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_SUIVI_EMAIL')
+    $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_ACCESSIBILITE')
 }
 exit $status

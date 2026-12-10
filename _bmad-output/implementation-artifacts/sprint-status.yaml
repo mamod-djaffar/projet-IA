@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-10-2026 01:06
+last_updated: 12-10-2026 12:46
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -64,7 +64,8 @@ development_status:
   4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: backlog
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
   4-3-tester-les-limites-de-dépôt-et-de-connexion: backlog
-  4-4-parcourir-le-site-au-clavier-et-sur-téléphone: backlog
+  # Essais locaux et validation à l’écran de Mamod réussis.
+  4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: backlog
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: backlog
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: backlog

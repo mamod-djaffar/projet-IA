@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { chromium } from "playwright-core";
+import { avecZoom200, verifierAffichage, verifierContrastes } from "./44-controles.mjs";
 
 const origin = new URL(process.env.NOVA_RECETTE_ORIGIN ?? "http://localhost:3000").origin;
 assert.match(origin, /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/, "La recette doit utiliser un serveur local.");
@@ -16,6 +17,7 @@ const requests = "/interne/demandes";
 const table = (page) => page.getByRole("table");
 const treatmentOnly = process.env.NOVA_RECETTE_TRAITEMENT_SEUL === "1";
 const searchOnly = process.env.NOVA_RECETTE_RECHERCHE_SEULE === "1";
+const accessibiliteOnly = process.env.NOVA_RECETTE_ACCESSIBILITE === "1";
 
 async function blockClientScripts(route) {
   if (route.request().resourceType() === "script") await route.abort("blockedbyclient");
@@ -112,7 +114,8 @@ async function allPages(page) {
   assert.fail("Plus de 100 pages dans cette recette.");
 }
 
-test(treatmentOnly && searchOnly ? "Recette navigateur des stories 1.5, 1.7 et 1.8" :
+test(accessibiliteOnly ? "Recette clavier, mobile et zoom de la story 4.4" :
+  treatmentOnly && searchOnly ? "Recette navigateur des stories 1.5, 1.7 et 1.8" :
   searchOnly ? "Recette navigateur de la story 1.5" : treatmentOnly ? "Recette navigateur des stories 1.7 et 1.8" : "Recette navigateur Nova Services", {
   skip: process.env.NOVA_RECETTE_RUN !== "1" ? "Exécuter le SQL de recette après accord, puis utiliser le lanceur PowerShell." : false,
 }, async (t) => {
@@ -121,7 +124,7 @@ test(treatmentOnly && searchOnly ? "Recette navigateur des stories 1.5, 1.7 et 1
     collaborateur: process.env.NOVA_RECETTE_COLLABORATEUR,
     desactive: process.env.NOVA_RECETTE_DESACTIVE,
   };
-  const requiredRoles = treatmentOnly ? ["admin", "collaborateur"] : searchOnly ? ["admin"] : Object.keys(secrets);
+  const requiredRoles = treatmentOnly ? ["admin", "collaborateur"] : searchOnly || accessibiliteOnly ? ["admin"] : Object.keys(secrets);
   assert.ok(requiredRoles.every((role) => secrets[role]), "Les mots de passe des comptes fictifs utilisés sont requis.");
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   t.after(() => browser.close());
@@ -133,6 +136,58 @@ test(treatmentOnly && searchOnly ? "Recette navigateur des stories 1.5, 1.7 et 1
       try { await run(await context.newPage(), context); }
       finally { await context.close(); }
     });
+  }
+
+  if (accessibiliteOnly) {
+    let rowsDesktop;
+    async function verifierParcours(page, label) {
+      const routes = [["/", "form"], ["/connexion", ".login-form"]];
+      for (const [route, ready] of routes) {
+        await page.goto(origin + route);
+        await page.locator(ready).first().waitFor();
+        await verifierAffichage(page, route + " " + label);
+        await page.keyboard.press("Tab");
+        assert.equal(await page.locator(":focus").textContent(), "Aller au contenu");
+        assert.equal(await page.locator(":focus").evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
+        if (route === "/connexion" && await page.getByRole("link", { name: "Mot de passe oublié ?", exact: true }).count()) {
+          routes.push(["/connexion/recuperation", "h1"], ["/connexion/mot-de-passe", "h1"]);
+        }
+      }
+      await login(page, accounts.admin, secrets.admin);
+      await waitForInternalRequests(page);
+      await verifierAffichage(page, "Demandes " + label);
+      await verifierContrastes(page);
+      const rows = await visibleRows(page);
+      if (rowsDesktop) assert.deepEqual(rows, rowsDesktop, "La liste mobile doit conserver les mêmes données.");
+      else rowsDesktop = rows;
+      await table(page).locator("tbody tr").first().getByRole("link").first().click();
+      await page.getByRole("heading", { name: "Traitement", level: 2, exact: true }).waitFor();
+      await verifierAffichage(page, "Détail " + label);
+      if (!await page.getByRole("navigation", { name: "Espace interne" }).getByRole("link", { name: "Paramètres", exact: true }).count()) return;
+      for (const [route, title] of [["/interne/utilisateurs", "Utilisateurs"], ["/interne/parametres", "Paramètres"]]) {
+        await page.goto(origin + route);
+        await page.getByRole("heading", { name: title, exact: true }).waitFor();
+        await verifierAffichage(page, title + " " + label);
+      }
+      const edit = page.getByRole("button", { name: "Modifier le contact", exact: true });
+      await edit.focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: "Adresse de support", exact: true }).waitFor();
+      await page.waitForFunction(() => document.activeElement?.textContent === "Adresse de support");
+      await page.getByRole("button", { name: "Annuler", exact: true }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === "Modifier le contact");
+    }
+    for (const largeur of [1280, 360]) {
+      await t.test(`Parcours à ${largeur} px`, async () => {
+        const page = await browser.newPage({ viewport: { width: largeur, height: 900 } });
+        try { await verifierParcours(page, `${largeur} px`); }
+        finally { await page.close(); }
+      });
+    }
+    await t.test("Parcours avec le zoom de page Edge à 200 %", async () => {
+      await avecZoom200((page) => verifierParcours(page, "à 200 %"));
+    });
+    return;
   }
 
   await scenario("1.3 · accès actif, déconnexion, retour, actualisation et accès direct", async (page) => {

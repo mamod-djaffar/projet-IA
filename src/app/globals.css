@@ -104,7 +104,7 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 .error-summary ul { list-style: disc; padding-left: 24px; }
 .error-summary a { color: inherit; text-decoration: underline; }
 
-.form-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .form-actions button {
   min-height: 44px;
   padding: 10px 20px;
@@ -183,6 +183,18 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
   font-weight: 650;
 }
 .internal-header :focus-visible { outline-color: white; }
+.access-panel a:not(.secondary-action),
+.error-summary a,
+.privacy a,
+.detail-fields a,
+.request-table td a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.access-panel h1, .admin-edit-panel h3 { overflow-wrap: anywhere; }
 .requests-page { width: 100%; max-width: 1440px; min-width: 0; margin-inline: auto; padding: 32px clamp(16px, 4vw, 48px); }
 .request-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
 .request-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
@@ -212,7 +224,7 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 .request-status.progress { color: #80520c; background: #fff3d6; }
 .request-status.done { color: #17613f; background: #e7f4ed; }
 .request-pagination { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-block: 16px; }
-.request-pagination div { display: flex; gap: 8px; }
+.request-pagination div { display: flex; flex-wrap: wrap; gap: 8px; }
 .request-table td a { text-decoration: underline; }
 .detail-back { margin-bottom: 20px; }
 .detail-content { display: grid; gap: 24px; }
