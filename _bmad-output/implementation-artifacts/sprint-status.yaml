@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-10-2026 12:46
+last_updated: 12-10-2026 13:34
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -48,6 +48,7 @@ development_status:
 
   epic-2: in-progress
   2-1-connaître-l-état-de-mon-email-de-confirmation: in-progress
+  # Incident simulé : état accepté et une alerte à 24 h, aucun nouvel envoi. Réception réelle attendue.
   2-2-suivre-les-tentatives-automatiques: in-progress
   2-3-relancer-la-confirmation-à-l-adresse-initiale: backlog
   epic-2-retrospective: optional
@@ -63,13 +64,15 @@ development_status:
   epic-4: in-progress
   4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: backlog
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
-  4-3-tester-les-limites-de-dépôt-et-de-connexion: backlog
+  # Seuils de départ acceptés pour le pilote. Recette des quotas réussie sur base jetable.
+  4-3-tester-les-limites-de-dépôt-et-de-connexion: review
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: backlog
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: backlog
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: backlog
-  4-8-informer-les-demandeurs-et-exercer-leurs-droits: backlog
+  # Relevé des 90 jours et exercice fictif vérifiés. Structure de notice acceptée, texte final et procédure réelle à valider.
+  4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
   4-9-décider-si-le-pilote-peut-ouvrir: backlog
   epic-4-retrospective: optional
 

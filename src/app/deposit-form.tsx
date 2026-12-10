@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
-  emptyValues, fields, fieldOrder, validate,
+  emptyValues, fields, fieldOrder, sensitiveDataHelp, validate,
   type Category, type Errors, type Field, type SubmissionResult, type Values,
 } from "@/lib/deposit/fields";
 import ConfirmationEmailStatus from "./confirmation-email-status";
@@ -216,7 +216,7 @@ export default function DepositForm({
                   {categoryRefresh === "unavailable" ? "Impossible d’actualiser la liste des catégories." : "Aucune catégorie n’est disponible pour le moment."}
                 </p>
               )}
-              <FieldRow field="description" help="Ne communiquez aucun mot de passe, secret ou donnée sensible." error={errors.description}>
+              <FieldRow field="description" help={sensitiveDataHelp} error={errors.description}>
                 <textarea {...control("description", true)} aria-describedby={`${control("description", true)["aria-describedby"]} description-count`} rows={6} />
                 <p className="field-help character-count" id="description-count">
                   {Array.from(values.description).length.toLocaleString("fr-FR")} / 5 000 caractères

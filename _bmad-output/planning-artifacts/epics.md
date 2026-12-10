@@ -490,6 +490,8 @@ En tant que décideur de Nova Services, je veux lire le bilan du pilote et les �
 
 ## Points ouverts avant usage réel
 
+Le 10 décembre 2026, Mamod a accepté le cadre du pilote, le cadre d’exploitation avec les noms à compléter et la préparation de la notice. Les preuves d’hébergement, la validation de la notice et les autorisations restent à consigner. [Registre des décisions et des validations restantes](../implementation-artifacts/decisions-pilote-a-valider.md)
+
 - Les 20 utilisateurs internes simultanés et 10 000 demandes conservées servent de scénario de vérification. L’effectif, le volume, la cadence d’envoi, le budget et les dates restent à confirmer.
 - Les limites anti-abus H8, les objectifs H9 et H10 et les durées provisoires H11 gardent leur statut. La limite de commentaire de 1 000 caractères reste provisoire.
 - Les responsables et remplaçants, le domaine, le contact d’alerte, les horaires, les engagements UE des prestataires, les mentions de données et la reprise des appels ou emails doivent être établis selon Q-1 à Q-5. La boîte personnelle choisie par le demandeur est hors du périmètre de localisation de Nova Services.

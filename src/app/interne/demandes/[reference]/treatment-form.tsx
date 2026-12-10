@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
+import { sensitiveDataHelp } from "@/lib/deposit/fields";
 import { treatmentChoices, treatmentCommentLimit, treatmentInput, type RequestStatus, type TreatmentResult, type TreatmentTarget } from "@/lib/internal/contracts";
 import { saveTreatment } from "./treatment-action";
 
@@ -87,7 +88,9 @@ export default function TreatmentForm({ reference, status, version }: { referenc
           </div>
           <div className="field">
             <label htmlFor="treatment-comment">Commentaire d’intervention</label>
-            <p className="field-help" id="treatment-comment-help">{selected === "Traitée" ? "Commentaire obligatoire." : "Commentaire facultatif."} Maximum 1 000 caractères.</p>
+            <p className="field-help" id="treatment-comment-help">
+              {selected === "Traitée" ? "Commentaire obligatoire." : "Commentaire facultatif."} Maximum 1 000 caractères. {sensitiveDataHelp}
+            </p>
             <textarea id="treatment-comment" name="comment" rows={5} value={comment}
               onChange={(event) => setComment(event.target.value)} aria-invalid={commentError || undefined}
               aria-describedby="treatment-comment-help treatment-comment-count" />

@@ -13,6 +13,7 @@ export function loadModule(filename, env, dependencies = {}) {
   const exports = {};
   runInNewContext(outputText, {
     exports,
+    AbortSignal,
     Response,
     URLSearchParams,
     process: { env },

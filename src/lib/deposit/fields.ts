@@ -32,6 +32,7 @@ export const emptyValues: Values = {
 };
 
 export const fieldOrder = Object.keys(fields) as Field[];
+export const sensitiveDataHelp = "Ne communiquez aucun mot de passe, secret ou donnée sensible.";
 
 function isEmail(value: string) {
   const [local, domain, extra] = value.trim().split("@");
