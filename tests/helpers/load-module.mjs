@@ -14,6 +14,7 @@ export function loadModule(filename, env, dependencies = {}) {
   runInNewContext(outputText, {
     exports,
     AbortSignal,
+    Buffer,
     Response,
     URLSearchParams,
     process: { env },

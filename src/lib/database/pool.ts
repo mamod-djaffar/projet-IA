@@ -4,6 +4,7 @@ import { Pool } from "pg";
 const databaseOptions = {
   deposit: { env: "NOVA_DEPOSIT_DATABASE_URL", max: 4 },
   internal: { env: "NOVA_INTERNAL_DATABASE_URL", max: 4 },
+  operations: { env: NOVA_MONITOR_DATABASE_URL, max: 1 },
 } as const;
 type Database = keyof typeof databaseOptions;
 const runtime = globalThis as typeof globalThis & { novaPools?: Partial<Record<Database, Pool>> };
