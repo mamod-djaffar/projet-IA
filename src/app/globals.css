@@ -174,6 +174,19 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 .internal-header .brand { color: white; }
 .internal-context { font-size: 14px; }
 .internal-header nav { margin-inline-end: auto; }
+.admin-edit-panel { margin-block: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
+.admin-edit-panel .field { margin-top: 8px; }
+.admin-edit > [hidden] { display: none; }
+.admin-confirmation {
+  width: min(34rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: inherit;
+}
+.admin-confirmation .admin-edit-panel { margin: 0; padding: 20px; border: 0; }
+.admin-confirmation::backdrop { background: rgb(0 0 0 / 55%); }
 .internal-header nav a {
   display: inline-flex;
   min-height: 44px;

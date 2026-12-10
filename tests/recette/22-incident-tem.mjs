@@ -25,7 +25,7 @@ await avecBaseJetable(async (db) => {
   const { createScalewayTransport } = loadModule("lib/confirmation/scaleway", {}, {
     "@/lib/deposit/fields": fields, "./worker": worker,
   });
-  const { runConfirmationWorker } = loadModule("lib/confirmation/run", {}, {
+  const { runConfirmationWorker, refreshConfirmedDelivery } = loadModule("lib/confirmation/run", {}, {
     "server-only": {},
     "./worker": worker,
     "@/lib/database/pool": { databasePool: () => ({ query: async (sql, params) => {
@@ -68,4 +68,28 @@ await avecBaseJetable(async (db) => {
   const { rows: alerts } = await db.query("SELECT reason FROM nova.confirmation_alerts WHERE request_reference = $1", [reference]);
   assert.deepEqual(alerts, [{ reason: "expired" }]);
   console.log("TEM simulé : trois lectures, zéro nouvel envoi. À 24 h, alerte interne unique et confirmation toujours en cours chez le prestataire.");
+
+  const deliveredAt = new Date(Date.now() + 1000).toISOString();
+  responses.push(
+    Response.json({ id: providerId, status: "failed", flags: ["soft_bounce"], try_count: 1, updated_at: deliveredAt }),
+    Response.json({ id: providerId, status: "sent", try_count: 1, updated_at: deliveredAt }),
+  );
+  const nextCheck = () => db.query("UPDATE nova.confirmation_attempts SET check_after = now() - interval '1 second' WHERE id = $1", [id]);
+  await nextCheck();
+  assert.equal(await refreshConfirmedDelivery(transport, recipient, reference), 0);
+  await nextCheck();
+  assert.equal(await refreshConfirmedDelivery(transport, recipient, reference), 1);
+  assert.equal(await refreshConfirmedDelivery(transport, recipient, reference), 0);
+  const { rows: [saved] } = await db.query(`
+    SELECT a.delivery_state, a.provider_attempt_count, a.automatic_number, a.observed_at, q.state AS queue_state
+    FROM nova.confirmation_attempts a JOIN nova.confirmation_queue q USING (request_reference)
+    WHERE a.request_reference = $1
+  `, [reference]);
+  assert.equal(saved.delivery_state, "delivered");
+  assert.equal(saved.provider_attempt_count, 1);
+  assert.equal(saved.automatic_number, 1);
+  assert.equal(saved.observed_at.toISOString(), deliveredAt);
+  assert.equal(saved.queue_state, "accepted");
+  assert.deepEqual(methods, Array(5).fill("GET"));
+  console.log("Rapprochement ciblé : une livraison enregistrée, aucun POST TEM et compteur automatique inchangé.");
 });

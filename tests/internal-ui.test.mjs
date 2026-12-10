@@ -20,10 +20,13 @@ function renderPage(path, screen, store) {
     "@/lib/internal/contracts": contracts,
     "@/lib/internal/session": { requireInternalIdentity: async () => "test-fixture" },
     "@/lib/internal/store": store,
+    "@/lib/diagnostics": { diagnostic() {} },
     "../internal-frame": wrapper,
     "../../internal-frame": wrapper,
     "./treatment-form": { default: () => null },
     "./confirmation-history": { default: () => React.createElement("h2", null, "Email de confirmation") },
+    "../../admin-actions": { saveManualConfirmation: () => undefined },
+    "../../admin-form": { default: ({ label }) => React.createElement("button", null, label) },
   };
   const page = {};
   runInNewContext(outputText, {
@@ -32,8 +35,8 @@ function renderPage(path, screen, store) {
     require: (id) => Object.hasOwn(modules, id) ? modules[id] : require(id),
   });
   return {
-    render: async (params = {}, reference = "NS-FIXTURE-1") => renderToStaticMarkup(await page[screen]({
-      params: Promise.resolve({ reference }), searchParams: Promise.resolve(params),
+    render: async (params = {}, reference = "NS-FIXTURE-1", props = {}) => renderToStaticMarkup(await page[screen]({
+      params: Promise.resolve({ reference }), searchParams: Promise.resolve(params), ...props,
     })),
     loading: () => renderToStaticMarkup(page.default({ searchParams: Promise.resolve({}) }).props.fallback),
   };
@@ -132,4 +135,32 @@ test("Le détail affiche le suivi email aux seuls administrateurs", async () => 
     }));
     assert.equal((await view.render()).includes("Email de confirmation"), role === "admin");
   }
+});
+
+test("Le résumé administrateur suit le dernier relevé sans masquer une nouvelle relance", async () => {
+  const acceptedAt = new Date("2026-12-10T10:55:00Z");
+  const observedAt = new Date("2026-12-10T13:33:00Z");
+  const initial = { id: "1", startedAt: acceptedAt, acceptedAt, state: "accepted", manualActor: null };
+  const delivered = { ...initial, observedAt, deliveryState: "delivered", providerAttemptCount: 1 };
+  let history;
+  const view = renderPage("../src/app/interne/demandes/[reference]/confirmation-history.tsx", "ConfirmationHistory", {
+    readConfirmationHistory: async () => history,
+  });
+  const render = (state, attempts) => {
+    history = { access: "allowed", available: true, job: { state }, attempts, alerts: [] };
+    return view.render({}, undefined, { userId: "test-fixture", reference: "NS-FIXTURE-1", recipient: "test@example.test" });
+  };
+  const markup = await render("accepted", [delivered]);
+  assert.match(markup, /État de l’envoi : Accepté par le serveur destinataire/);
+  assert.match(markup, /Acceptation par le service d’envoi : <time datetime="2026-12-10T10:55:00.000Z"/i);
+  assert.match(markup, /Essais techniques déclarés par le prestataire : 1/);
+  assert.match(markup, /2026-12-10T13:33:00.000Z/);
+  assert.match(markup, /Déclenchements automatiques de Nova Services : 1 sur 3/);
+  assert.doesNotMatch(markup, /Relancer la confirmation/);
+  assert.match(await render("accepted", [{ ...delivered, deliveryState: "deferred" }]),
+    /État de l’envoi : Acheminement en cours/);
+  assert.match(await render("accepted", [initial]), /État de l’envoi : Accepté par le service d’envoi/);
+  assert.match(await render("queued", [delivered, { ...initial, id: "2", state: "queued", manualActor: "admin" }]),
+    /État de l’envoi : Relance en attente d’envoi/);
+  assert.match(await render("failed", [{ ...initial, state: "failed" }]), /Relancer la confirmation/);
 });

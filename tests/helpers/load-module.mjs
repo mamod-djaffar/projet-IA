@@ -16,9 +16,15 @@ export function loadModule(filename, env, dependencies = {}) {
     AbortSignal,
     Buffer,
     Response,
+    URL,
     URLSearchParams,
+    console: dependencies.console ?? console,
     process: { env },
-    require: (id) => (Object.hasOwn(dependencies, id) ? dependencies[id] : require(id)),
+    require: (id) => {
+      if (Object.hasOwn(dependencies, id)) return dependencies[id];
+      if (id === "@/lib/diagnostics") return { diagnostic() {} };
+      return require(id);
+    },
   });
   return exports;
 }

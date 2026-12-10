@@ -7,6 +7,30 @@ const recipient = process.env.NOVA_EMAIL_TEST_RECIPIENT?.trim();
 const secret = process.env.NOVA_CONFIRMATION_WORKER_SECRET;
 const referencePattern = /^NS-[A-F0-9]{32}$/;
 
+async function readDelivery(reference) {
+  const project = process.env.NOVA_TEM_PROJECT_ID;
+  const sender = process.env.NOVA_TEM_SENDER;
+  const token = process.env.NOVA_TEM_SECRET_KEY;
+  if (!project || !sender || !recipient || !token) throw new Error("Configuration de lecture TEM incomplète.");
+  const subject = `Nova Services — Demande ${reference}`;
+  const url = new URL("https://api.scaleway.com/transactional-email/v1alpha1/regions/fr-par/emails");
+  url.search = new URLSearchParams({ project_id: project, mail_from: sender, mail_rcpt: recipient, subject, page_size: "50" });
+  const response = await fetch(url, { method: "GET", headers: { "X-Auth-Token": token }, redirect: "error", signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`Impossible de lire le relevé TEM (HTTP ${response.status}).`);
+  const { total_count: total, emails } = await response.json();
+  if (!Array.isArray(emails) || total !== emails.length) throw new Error("Relevé TEM incomplet. Vérifiez la référence dans la console.");
+  const matches = emails.filter((email) => email.subject === subject && email.project_id === project &&
+    email.mail_from === sender && (email.mail_rcpt ?? email.rcpt_to) === recipient);
+  const status = new Set(["new", "sending", "sent", "failed", "canceled"]);
+  const timestamp = (value) => typeof value === "string" && Number.isFinite(Date.parse(value))
+    ? new Date(value).toISOString() : null;
+  console.log(JSON.stringify({ reference, envois: matches.map((email) => ({
+    statut: status.has(email.status) ? email.status : "inconnu",
+    tentativesTEM: Number.isSafeInteger(email.try_count) && email.try_count >= 0 ? email.try_count : null,
+    crééUTC: timestamp(email.created_at), statutMisÀJourUTC: timestamp(email.updated_at),
+  })) }, null, 2));
+}
+
 async function request(path, options = {}) {
   return fetch(origin + path, { ...options, redirect: "error", signal: AbortSignal.timeout(60000) });
 }
@@ -77,9 +101,13 @@ async function checkAccountLinks() {
 
 async function run() {
   const [mode, target, ...extra] = process.argv.slice(2);
-  if (extra.length || (mode === "--executer-relance" ? !target || !referencePattern.test(target)
+  if (extra.length || (["--executer-relance", "--suivre", "--rapprocher"].includes(mode) ? !target || !referencePattern.test(target)
     : !!target || (mode !== undefined && mode !== "--verifier" && mode !== "--preparer-relance"))) {
-    throw new Error("Utilisez la commande sans option, avec --verifier, --preparer-relance ou --executer-relance suivi de la référence.");
+    throw new Error("Utilisez --verifier, --preparer-relance, --suivre NS-REFERENCE, --rapprocher NS-REFERENCE, --executer-relance NS-REFERENCE ou la commande sans option.");
+  }
+  if (mode === "--suivre") {
+    await readDelivery(target);
+    return;
   }
   if (process.env.NOVA_EMAIL_ENABLED !== "1" || process.env.NOVA_EMAIL_MODE !== "recette" ||
       !recipient || !secret || secret.length < 32) {
@@ -87,12 +115,34 @@ async function run() {
   }
   const headers = { Authorization: `Bearer ${secret}`, "X-Nova-Recette-Destinataire": recipient };
   const preflight = await request(worker, { method: "HEAD", headers });
-  if (preflight.status === 503) throw new Error("Vérifiez la configuration TEM et les droits du compte PostgreSQL de l’envoi après la migration. Aucun dépôt de recette n’a été créé.");
+  if (preflight.status === 503) {
+    const reasons = {
+      "configuration-tem": "Le serveur Next.js ne reconnaît pas le format de la configuration TEM.",
+      "connexion-sql": "Le serveur Next.js ne parvient pas à lire le catalogue PostgreSQL avec le compte d’envoi, après deux essais.",
+      "delai-connexion-sql": "Le délai de connexion PostgreSQL du compte d’envoi est dépassé après deux essais.",
+      "droits-sql": "Au moins une des cinq fonctions SQL du travailleur email manque ou son exécution n’est pas accordée au compte d’envoi.",
+    };
+    const reason = preflight.headers.get("X-Nova-Controle-Recette");
+    const message = Object.hasOwn(reasons, reason) ? reasons[reason] : "Le serveur renvoie un échec générique. Redémarrez Next.js avec le code et la configuration actuels, puis relancez le contrôle.";
+    throw new Error(`${message} Aucun dépôt de recette n’a été créé.`);
+  }
   if (preflight.status !== 204) throw new Error("Le serveur local ne reconnaît pas cette configuration de recette. Vérifiez sa configuration et son redémarrage.");
 
   if (mode === "--verifier") {
     await checkAccountLinks();
     console.log("Configuration locale et droits SQL des confirmations et des liens de compte vérifiés. Aucun dépôt, compte ou email créé.");
+    return;
+  }
+
+  if (mode === "--rapprocher") {
+    const result = await request(worker, {
+      method: "PATCH", headers: { ...headers, "X-Nova-Recette-Reference": target },
+    });
+    if (!result.ok) throw new Error(`Rapprochement indisponible (HTTP ${result.status}). Vérifiez que Next.js exécute la version actuelle.`);
+    const { updated } = await result.json();
+    if (!Number.isSafeInteger(updated) || updated < 0) throw new Error("Résultat du rapprochement invalide.");
+    if (updated === 0) console.log("Aucun relevé ajouté. Rechargez le détail. S’il manque toujours, attendez une minute et consultez --suivre avant de réessayer.");
+    else console.log(`Acheminement confirmé et enregistré : ${updated}. Rechargez le détail administrateur.`);
     return;
   }
 
@@ -109,6 +159,7 @@ async function run() {
   if (!category) throw new Error("Une catégorie active est nécessaire pour le dépôt fictif.");
 
   const key = randomUUID();
+  const depositStartedAt = new Date().toISOString();
   const deposit = await request("/api/demandes", json({
     key,
     values: {
@@ -120,6 +171,7 @@ async function run() {
   const { reference } = await deposit.json();
   if (!referencePattern.test(reference)) throw new Error("La référence du dépôt n’a pas pu être confirmée.");
   console.log(`Demande fictive enregistrée : ${reference}`);
+  console.log(`Dépôt UTC : début ${depositStartedAt}, confirmation de l’enregistrement ${new Date().toISOString()}`);
 
   const readState = () => request("/api/demandes/confirmation", json({ reference, key }));
   const before = await readState();

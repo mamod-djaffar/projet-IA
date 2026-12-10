@@ -70,7 +70,13 @@ Le 10 décembre 2026 à **14 h 33 CET**, Mamod a reçu sur Yahoo la confirmation
 
 Le dépôt était enregistré avant l’appel d’envoi. L’application avait confirmé l’acceptation initiale. La consultation **GET** du relevé TEM Paris, filtrée sur l’objet exact, le projet et les adresses de recette, a trouvé une seule entrée. Scaleway indique **`sent`**, **une tentative d’acheminement**, créée à **11 h 55 min 46 s CET** et mise à jour à **14 h 33 min 54 s CET**. La réception dans la boîte est une preuve distincte. Le délai constaté est de **2 h 38** pendant l’incident API et SMTP, que Scaleway plaçait encore sous surveillance dans son point de 13 h 48. Ne rejouer ni le dépôt ni l’envoi de cette référence. [Incident TEM](https://status.scaleway.com/incidents/yf15yc0tknrr) · [Lecture du relevé TEM](https://www.scaleway.com/en/developers/api/transactional-email/emails)
 
-Le critère de réception et de contenu **2.1 C2** est satisfait, avec C1, C3 et C4 issus de la recette locale. La preuve réelle pour **2.2 C4** distingue le dépôt, l’acceptation, l’acheminement annoncé et la réception. Le contrôle final du rapprochement affiché et de l’alerte réelle reste à faire. Pour **4.5**, mesurer les dix envois prévus sur de nouvelles demandes fictives seulement après la résolution annoncée de l’incident, de l’heure de dépôt à l’heure de réception.
+Le critère de réception et de contenu **2.1 C2** est satisfait, avec C1, C3 et C4 issus de la recette locale. Pour **2.2 C4**, Mamod confirme le rapprochement et le résumé corrigé : 1 déclenchement Nova sur 3, 1 tentative TEM, acceptation initiale à 11 h 55 et acceptation par le serveur destinataire à 14 h 33. L’alerte réelle reste à mesurer. Pour **4.5**, mesurer dix envois sur de nouvelles demandes fictives depuis le dépôt jusqu’à la réception.
+
+### Preuve réelle de la relance 2.3
+
+Le 10 décembre 2026, Mamod a validé C1–C4 pour `NS-A1DD31585DD748C1BA6C3FA5B9CF65DE`. L’annulation n’a déclenché aucun envoi. Le second onglet n’a pas pu répéter la relance. La seule relance a été enregistrée à **19 h 49 CET**, avec son auteur administrateur. La référence, l’adresse initiale et le statut métier ont été conservés, ainsi que le compteur **1 sur 3**. Le rapprochement et l’affichage final ont été vérifiés. Le refus pour un collaborateur avait été exercé en recette navigateur et SQL.
+
+Le relevé TEM consulté en lecture seule contient **un envoi `sent`**, avec **une tentative technique**. Création à **19 h 54 min 09,616 s CET**, dernière mise à jour à **19 h 54 min 14,499 s CET**, soit **4,883 s côté Scaleway**. Mamod confirme la réception sur Yahoo à **19 h 54 CET**. La mesure interne de Scaleway couvre son propre traitement. L’objectif des dix confirmations de dépôt en moins de cinq minutes relève de la story 4.5.
 
 ### Préparer la séance sans envoi
 
@@ -80,9 +86,32 @@ Depuis la racine du dépôt, effectuer ce contrôle après le redémarrage de Ne
 node --env-file=.env.local tests/recette/confirmation-email.mjs --verifier
 ```
 
+Le 10 décembre, le `503` a été reproduit avec le diagnostic `delai-connexion-sql` après deux délais de connexion de trois secondes. La connexion TLS du compte `nova_confirmation_web`, son rôle et les droits des cinq fonctions ont été confirmés. La limite du compte d’envoi passe à huit secondes. Pour la charger, redémarrer Next.js et rejouer `--verifier`. Six lectures directes du catalogue avec de nouvelles connexions du pool corrigé ont réussi. La commande complète a également réussi sur Next.js.
+
+En cas d’échec, la commande distingue le format de la configuration TEM côté Next.js, la présence et les droits des fonctions SQL, et les problèmes de connexion ou de lecture du catalogue PostgreSQL. Seule la lecture du catalogue est réessayée une fois. Le contrôle ne communique aucun détail de connexion et ne déclenche aucun email.
+
 Réserver deux adresses distinctes, contrôlées par l’équipe et encore absentes de Nova Services. Utiliser la première pour l’invitation puis la récupération une fois le compte activé. Utiliser la seconde uniquement pour l’essai de renvoi d’invitation sur le compte en attente. Choisir une adresse fictive absente et distincte pour le contrôle de réponse publique. Consigner les références, horaires et résultats. Garder les adresses, mots de passe et liens hors du relevé Git.
 
 ### Exécuter les parcours après résolution et accord de recette
+
+Mamod a confirmé la résolution. Procéder dans cet ordre sur le serveur et le projet de recette, avec le travailleur général arrêté pendant la séance.
+
+1. Rejouer `--verifier`, puis lire la preuve historique avec `--suivre NS-3DE40703DD1A4036B8604D1198CE8DE0`. Cette lecture consulte uniquement le relevé de Scaleway. Selon le contrôle de Mamod, l’application conservait l’acceptation à 11 h 55 et un déclenchement automatique. La lecture par identifiant TEM a confirmé `sent`, une tentative technique et une mise à jour à 14 h 33 min 54 s heure de Paris. Utiliser `--rapprocher` pour enregistrer ce relevé de livraison dans Nova Services, puis recharger le détail. Cette commande utilise un accès de recette protégé et vise une seule référence. Elle consulte TEM en lecture seule et enregistre uniquement une livraison confirmée pour un envoi déjà associé. Elle ne réserve aucune tentative et ne lance aucune relance. Vérifier la date d’acceptation initiale, le compteur à 1 sur 3, une tentative technique et le relevé d’acceptation par le serveur destinataire vers 14 h 33. La preuve Yahoo reste distincte.
+2. La relance 2.3 est validée. Conserver sa référence comme preuve. Pour un nouvel exercice, préparer une autre demande fictive avec échec simulé et relever `--suivre` avant et après l’exécution ciblée.
+3. Envoyer la première invitation, activer ce compte, tester le renvoi sur l’autre compte en attente, puis exercer la récupération avec le premier compte. Les vérifications d’interface et des liens figurent ci-dessous. Ouvrir les liens sur le PC de recette et hors de la session administrateur, dans un autre profil de navigateur.
+4. Pour la mesure **4.5**, lancer la commande sans option une fois par nouvelle demande fictive, dix fois au total. Pour chaque référence, noter l’heure UTC de confirmation d’enregistrement affichée par le script, l’heure d’arrivée dans la boîte et l’écart. Garder les horodatages TEM dans des colonnes distinctes. Si la réception est incertaine, consulter `--suivre` sur cette référence avant de poursuivre, sans la renvoyer. La relance et les emails de compte ont leurs propres relevés et ne remplacent pas les dix confirmations.
+
+```powershell
+node --env-file=.env.local tests/recette/confirmation-email.mjs --suivre NS-3DE40703DD1A4036B8604D1198CE8DE0
+node --env-file=.env.local tests/recette/confirmation-email.mjs --rapprocher NS-3DE40703DD1A4036B8604D1198CE8DE0
+node --env-file=.env.local tests/recette/confirmation-email.mjs
+```
+
+| Référence fictive | Confirmation du dépôt (UTC) | Statut et heure TEM (UTC) | Réception en boîte (UTC) | Écart depuis le dépôt | Moins de 5 min |
+|---|---|---|---|---|---|
+| À renseigner pour chaque essai | | | | | |
+
+### Détail des manipulations
 
 1. Dans le Supabase de recette, configurez le SMTP personnalisé d’Auth avec l’expéditeur TEM validé. Utilisez `smtp.tem.scaleway.com`, le port `587` avec STARTTLS, l’identifiant du projet TEM comme nom d’utilisateur et une clé secrète TEM réservée à Supabase Auth comme mot de passe. Pour la séance locale sur le PC qui exécute Next.js, renseignez `http://localhost:3000` dans **Authentication → URL Configuration → Site URL** et autorisez `http://localhost:3000/connexion/mot-de-passe` dans les redirections. Ouvrez les liens reçus sur ce même PC. Pour une recette hébergée, utilisez son origine HTTPS aux deux endroits, ainsi que dans `NOVA_AUTH_SITE_URL`. Désactivez l’inscription publique et le suivi des clics. Gardez les paramètres des liens hors des journaux du proxy. [Connexion SMTP Scaleway](https://www.scaleway.com/en/docs/transactional-email/reference-content/smtp-configuration/) · [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp) · [Redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
 2. Dans **Authentication → Email Templates**, utilisez le lien suivant dans **Invite user** et **Reset password**. Laissez le texte d’invitation expliquer comment contacter l’administrateur si le lien a expiré. [Modèles Supabase](https://supabase.com/docs/guides/auth/auth-email-templates#redirecting-the-user-to-a-server-side-endpoint)

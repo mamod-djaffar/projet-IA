@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-10-2026 13:34
+last_updated: 12-10-2026 19:58
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -47,10 +47,12 @@ development_status:
   epic-1-retrospective: optional
 
   epic-2: in-progress
-  2-1-connaître-l-état-de-mon-email-de-confirmation: in-progress
-  # Incident simulé : état accepté et une alerte à 24 h, aucun nouvel envoi. Réception réelle attendue.
+  # C1, C3 et C4 en recette locale. C2 sur Yahoo et contrôle du contenu le 10 décembre 2026.
+  2-1-connaître-l-état-de-mon-email-de-confirmation: done
+  # Rapprochement et résumé confirmés à l’écran par Mamod. Alerte réelle à exercer.
   2-2-suivre-les-tentatives-automatiques: in-progress
-  2-3-relancer-la-confirmation-à-l-adresse-initiale: backlog
+  # C1–C4 validés. Annulation, double relance bloquée, traçabilité et réception Yahoo confirmées. Un envoi TEM, compteur Nova inchangé.
+  2-3-relancer-la-confirmation-à-l-adresse-initiale: done
   epic-2-retrospective: optional
 
   epic-3: backlog

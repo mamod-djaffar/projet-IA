@@ -22,14 +22,17 @@ export type RequestEvent = {
 export type ConfirmationAttempt = {
   id: string;
   startedAt: Date;
-  state: "sending" | "accepted" | "failed" | "uncertain";
+  state: "queued" | "sending" | "accepted" | "failed" | "uncertain";
+  manualActor: string | null;
+  requestedAt: Date | null;
   acceptedAt: Date | null;
   providerAttemptCount: number | null;
   deliveryState: "deferred" | "delivered" | "failed" | null;
   observedAt: Date | null;
 };
+type ConfirmationAlert = { reason: "uncertain" | "failed" | "expired"; createdAt: Date };
 
-async function asInternalUser<T>(userId: string, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
+export async function asInternalUser<T>(userId: string, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
   const client = await databasePool("internal").connect();
   let releaseError: Error | undefined;
   try {
@@ -127,12 +130,21 @@ export function readConfirmationHistory(userId: string, reference: string) {
       "SELECT state FROM nova.confirmation_queue WHERE request_reference = $1", [reference],
     );
     if (!job) return { access, job: null } as const;
+    const { rows: [{ available }] } = await client.query<{ available: boolean }>(
+      "SELECT to_regprocedure('nova.request_manual_confirmation(uuid,text,uuid)') IS NOT NULL AS available",
+    );
     const { rows: attempts } = await client.query<ConfirmationAttempt>(`
       SELECT id, started_at AS "startedAt", state, accepted_at AS "acceptedAt",
-             provider_attempt_count AS "providerAttemptCount", delivery_state AS "deliveryState", observed_at AS "observedAt"
-      FROM nova.confirmation_attempts WHERE request_reference = $1 ORDER BY started_at, id`, [reference],
+             provider_attempt_count AS "providerAttemptCount", delivery_state AS "deliveryState", observed_at AS "observedAt",
+             ${available ? 'manual_actor AS "manualActor", requested_at AS "requestedAt"' : 'NULL AS "manualActor", NULL AS "requestedAt"'}
+      FROM nova.confirmation_attempts WHERE request_reference = $1
+      ORDER BY ${available ? "coalesce(requested_at, started_at)" : "started_at"}, id`, [reference],
     );
-    return { access, job, attempts } as const;
+    const alerts = available ? (await client.query<ConfirmationAlert>(`
+      SELECT reason, created_at AS "createdAt" FROM nova.confirmation_alerts
+      WHERE request_reference = $1 ORDER BY created_at, reason
+    `, [reference])).rows : [];
+    return { access, job, attempts, alerts, available } as const;
   });
 }
 

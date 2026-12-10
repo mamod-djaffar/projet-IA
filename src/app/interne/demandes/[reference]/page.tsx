@@ -59,7 +59,7 @@ async function RequestDetail({ params, searchParams }: Props) {
             <p className="access-info">Pour demander une rectification, contactez le support indiqué en bas de page.</p>
           </section>
           <TreatmentForm key={detail.reference} reference={detail.reference} status={detail.status} version={detail.version} />
-          {result.role === "admin" && <ConfirmationHistory userId={userId} reference={detail.reference} />}
+          {result.role === "admin" && <ConfirmationHistory userId={userId} reference={detail.reference} recipient={detail.email} />}
           <section className="panel" aria-labelledby="historique">
             <h2 id="historique">Historique</h2>
             {events.length ? (

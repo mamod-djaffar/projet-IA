@@ -4,7 +4,8 @@ import { Pool } from "pg";
 const databaseOptions = {
   deposit: { env: "NOVA_DEPOSIT_DATABASE_URL", max: 4 },
   internal: { env: "NOVA_INTERNAL_DATABASE_URL", max: 4 },
-  operations: { env: NOVA_MONITOR_DATABASE_URL, max: 1 },
+  confirmation: { env: "NOVA_CONFIRMATION_DATABASE_URL", max: 2 },
+  operations: { env: "NOVA_MONITOR_DATABASE_URL", max: 1 },
 } as const;
 type Database = keyof typeof databaseOptions;
 const runtime = globalThis as typeof globalThis & { novaPools?: Partial<Record<Database, Pool>> };
@@ -20,7 +21,8 @@ export function databasePool(database: Database) {
     throw new Error("La connexion de production exige la vérification TLS.");
   }
 
-  const pool = new Pool({ connectionString, max, connectionTimeoutMillis: 3000, statement_timeout: 5000, query_timeout: 7000 });
+  const connectionTimeoutMillis = database === "confirmation" ? 8000 : 3000;
+  const pool = new Pool({ connectionString, max, connectionTimeoutMillis, statement_timeout: 5000, query_timeout: 7000 });
   pool.on("error", () => console.error("Connexion PostgreSQL inactive interrompue."));
   pools[database] = pool;
   return pool;
