@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { loginInput, type LoginResult } from "@/lib/internal/contracts";
-import { finishLogin, reserveLogin } from "@/lib/internal/store";
+import { finishLogin, readInternalProfile, reserveLogin } from "@/lib/internal/store";
 import { clearSessionCookies, createClient } from "@/lib/supabase/server";
 
 export async function login(_previous: LoginResult, form: FormData): Promise<LoginResult> {
@@ -21,6 +21,11 @@ export async function login(_previous: LoginResult, form: FormData): Promise<Log
       failed = !!error && !!error.status && error.status < 500 && error.status !== 429;
       if (failed) return { status: "invalid" };
       if (error || !data.session || !data.user) return { status: "unavailable" };
+      if ((await readInternalProfile(data.user.id))?.state === "disabled") {
+        try { await supabase.auth.signOut({ scope: "local" }); }
+        finally { await clearSessionCookies(); }
+        return { status: "disabled" };
+      }
     } finally {
       await finishLogin(reservation.id, failed);
     }

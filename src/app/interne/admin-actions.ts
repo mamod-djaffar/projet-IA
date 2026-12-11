@@ -1,7 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requestManualConfirmation, type AdminResult } from "@/lib/internal/admin";
+import { isEmail } from "@/lib/deposit/fields";
+import { changeTeamAccess, readTeam, requestManualConfirmation, type AdminResult } from "@/lib/internal/admin";
+import { areAccountEmailsEnabled, sendPasswordRecovery } from "@/lib/internal/account-links";
+import { finishLogin, reserveLogin } from "@/lib/internal/store";
+import { headers } from "next/headers";
 import { diagnostic } from "@/lib/diagnostics";
 import { requireInternalIdentity } from "@/lib/internal/session";
 
@@ -27,9 +31,39 @@ async function mutate(operation: (userId: string) => Promise<AdminResult>, succe
   return result;
 }
 
+export async function saveTeamAccess(_previous: AdminResult, form: FormData): Promise<AdminResult> {
+  const target = text(form, "target");
+  const role = text(form, "role");
+  const state = text(form, "state");
+  const operation = text(form, "operation");
+  if (!uuid.test(target) ||
+      (state !== "active" && state !== "disabled") || (role !== "admin" && role !== "collaborator") ||
+      (operation !== "admin" && operation !== "collaborator" && operation !== "disable" && operation !== "enable")) return "invalid";
+  return mutate((userId) => changeTeamAccess(userId, target, role, state, operation), "compte.modifie");
+}
+
 export async function saveManualConfirmation(reference: string, _previous: AdminResult, form: FormData): Promise<AdminResult> {
   const command = text(form, "command");
   const previous = text(form, "previous");
   if (!uuid.test(command) || (previous !== "" && !uuid.test(previous))) return "invalid";
   return mutate((userId) => requestManualConfirmation(userId, command, reference, previous || null));
+}
+
+export async function saveTeamRecovery(_previous: AdminResult, form: FormData): Promise<AdminResult> {
+  const target = text(form, "target");
+  if (!uuid.test(target)) return "invalid";
+  if (!areAccountEmailsEnabled()) return "email-unavailable";
+  return mutate(async (userId) => {
+    const team = await readTeam(userId);
+    if (!team) return "forbidden";
+    const member = team.find((item) => item.id === target && item.state === "active");
+    if (!member) return "missing";
+    const reservation = await reserveLogin(await headers(), member.email.toLowerCase(), true);
+    if (reservation.retryAfter) return "wait";
+    try {
+      return await sendPasswordRecovery(userId, null, target) ? "saved" : "email-unavailable";
+    } finally {
+      await finishLogin(reservation.id, true);
+    }
+  });
 }

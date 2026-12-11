@@ -32,13 +32,13 @@ export type ConfirmationAttempt = {
 };
 type ConfirmationAlert = { reason: "uncertain" | "failed" | "expired"; createdAt: Date };
 
-export async function asInternalUser<T>(userId: string, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
+export async function asInternalUser<T>(userId: string | null, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
   const client = await databasePool("internal").connect();
   let releaseError: Error | undefined;
   try {
     await client.query(mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN ISOLATION LEVEL READ COMMITTED");
     await client.query("SET LOCAL ROLE nova_internal");
-    await client.query("SELECT set_config('nova.user_id', $1::uuid::text, true)", [userId]);
+    await client.query("SELECT set_config('nova.user_id', coalesce($1::uuid::text, ''), true)", [userId]);
     const result = await operation(client);
     await client.query("COMMIT");
     return result;
@@ -50,7 +50,7 @@ export async function asInternalUser<T>(userId: string, mode: "read" | "write", 
   }
 }
 
-async function readProfile(client: PoolClient, userId: string) {
+export async function readProfile(client: PoolClient, userId: string) {
   // La politique SQL limite déjà la lecture au profil de cette session.
   const { rows } = await client.query<Profile>("SELECT role, state FROM nova.profiles WHERE auth_user_id = $1", [userId]);
   return rows[0];
@@ -58,6 +58,24 @@ async function readProfile(client: PoolClient, userId: string) {
 
 export function readInternalProfile(userId: string) {
   return asInternalUser(userId, "read", (client) => readProfile(client, userId));
+}
+
+export function readSessionAccess(userId: string) {
+  return asInternalUser(userId, "read", async (client) => {
+    const { rows } = await client.query<{ state: Profile["state"]; reconnect_after: Date | null }>(
+      "SELECT state, reconnect_after FROM nova.profiles WHERE auth_user_id = $1", [userId],
+    );
+    return rows[0];
+  });
+}
+
+export function checkReconnectedSession(userId: string, sessionId: string) {
+  return asInternalUser(userId, "read", async (client) => {
+    const { rows } = await client.query<{ allowed: boolean }>(
+      "SELECT nova.check_reconnected_session($1) AS allowed", [sessionId],
+    );
+    return rows[0].allowed;
+  });
 }
 
 export function requestSearch(todo: boolean, filters?: ListFilters) {
@@ -77,12 +95,13 @@ export function requestSearch(todo: boolean, filters?: ListFilters) {
 
 export function readRequests(userId: string, requestedPage: number, todo: boolean, filters?: ListFilters) {
   return asInternalUser(userId, "read", async (client) => {
-    const access = profileAccess(await readProfile(client, userId));
+    const profile = await readProfile(client, userId);
+    const access = profileAccess(profile);
     if (access !== "allowed") return { access } as const;
 
     if (filters?.dateError) {
       const { rows: categories } = await client.query<{ id: string; name: string }>("SELECT id, name FROM nova.categories ORDER BY name, id");
-      return { access, rows: [], page: 1, pageCount: 1, total: 0, categories } as const;
+      return { access, role: profile.role, rows: [], page: 1, pageCount: 1, total: 0, categories } as const;
     }
     const { where, values } = requestSearch(todo, filters);
     const { rows: [{ total }] } = await client.query<{ total: number }>(
@@ -97,7 +116,7 @@ export function readRequests(userId: string, requestedPage: number, todo: boolea
       ORDER BY r.created_at DESC, r.reference DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
     [...values, pageSize, (page - 1) * pageSize]);
     const { rows: categories } = await client.query<{ id: string; name: string }>("SELECT id, name FROM nova.categories ORDER BY name, id");
-    return { access, rows, page, pageCount, total, categories } as const;
+    return { access, role: profile.role, rows, page, pageCount, total, categories } as const;
   });
 }
 
@@ -112,7 +131,7 @@ export function readRequestDetail(userId: string, reference: string) {
              r.email, r.phone, r.description, r.version
       FROM nova.requests AS r JOIN nova.categories AS c ON c.id = r.category_id
       WHERE r.reference = $1`, [reference]);
-    if (!request) return { access, request: null, events: [] } as const;
+    if (!request) return { access, role: profile.role, request: null, events: [] } as const;
 
     const { rows: events } = await client.query<RequestEvent>(`
       SELECT id, kind, new_status AS status, actor_source AS source, created_at AS "createdAt",
@@ -159,14 +178,15 @@ export function writeTreatment(userId: string, reference: string, version: numbe
   });
 }
 
-export async function reserveLogin(headers: Headers, email: string) {
+export async function reserveLogin(headers: Headers, email: string, recovery = false) {
   const secret = process.env.NOVA_LOGIN_HASH_SECRET;
   const address = clientAddress(headers, process.env.NOVA_INTERNAL_TRUST_PROXY === "1", secret);
   const hash = (scope: string, value: string) => createHmac("sha256", secret ?? "nova-connexion-local")
     .update(scope).update("\0").update(value).digest("hex");
   const id = randomUUID();
+  const scope = recovery ? "recovery-" : "";
   const { rows: [{ retryAfter }] } = await databasePool("internal").query<{ retryAfter: number }>(
-    'SELECT nova.reserve_login($1, $2, $3) AS "retryAfter"', [id, hash("address", address), hash("account", email)],
+    'SELECT nova.reserve_login($1, $2, $3) AS "retryAfter"', [id, hash(scope + "address", address), hash(scope + "account", email)],
   );
   return { id, retryAfter };
 }

@@ -8,7 +8,7 @@ export function profileAccess(profile: Profile | undefined, allowed: readonly In
   return "allowed";
 }
 
-export type LoginResult = { status: "idle" | "invalid" | "unavailable" } | { status: "limited"; retryAfter: number };
+export type LoginResult = { status: "idle" | "invalid" | "unavailable" | "disabled" } | { status: "limited"; retryAfter: number };
 
 export function loginInput(form: FormData) {
   const rawEmail = form.get("email");

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { hasListFilters, listHref, listQuery, pageSize, requestDate, requestHref, requestStatuses, statusClass, type ListFilters, type ListSearchParams } from "@/lib/internal/contracts";
 import { requireInternalIdentity } from "@/lib/internal/session";
 import { readRequests, type RequestSummary } from "@/lib/internal/store";
+import { diagnostic } from "@/lib/diagnostics";
 import InternalFrame from "../internal-frame";
 
 type Props = { searchParams: Promise<ListSearchParams> };
@@ -73,11 +74,14 @@ async function RequestList({ searchParams }: Props) {
   const userId = await requireInternalIdentity();
   const query = listQuery(await searchParams);
   const { filters } = query;
-  const result = await readRequests(userId, query.page, query.todo, filters).catch(() => null);
+  const result = await readRequests(userId, query.page, query.todo, filters).catch(() => {
+    diagnostic("lecture.liste.echec", "error");
+    return null;
+  });
   if (result && result.access !== "allowed") redirect("/interne/acces");
 
   return (
-    <InternalFrame>
+    <InternalFrame admin={result?.access === "allowed" && result.role === "admin"}>
         <h1>Demandes reçues</h1>
         <nav className="request-views" aria-label="Vue des demandes">
           <a className="secondary-action" href={listHref(false, 1, { ...filters, statuses: [] })} aria-current={!query.todo ? "page" : undefined}>Toutes les demandes</a>

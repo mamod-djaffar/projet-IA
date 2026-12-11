@@ -42,6 +42,7 @@ test("une session absente ou expirée ne fournit aucune identité", async () => 
     "next/server": { connection: async () => {} },
     "next/headers": { cookies: async () => ({ getAll: () => cookies }) },
     "@/lib/supabase/config": { authCookieName: "nova-session" },
+    "./store": { readSessionAccess: async () => undefined },
     "@/lib/supabase/server": {
       createClient: async () => ({ auth: { getUser: async () => { authChecks++; return authResponse; } } }),
     },
@@ -80,6 +81,7 @@ test("le SDK Supabase refuse le renouvellement d’une session expirée et l’�
     "next/headers": { cookies: async () => ({ getAll: () => [cookie] }) },
     "next/navigation": { redirect: (href) => { assert.equal(href, "/connexion?session=requise"); throw redirect; } },
     "@/lib/supabase/config": { authCookieName: cookie.name },
+    "./store": { readSessionAccess: async () => undefined },
     "@/lib/supabase/server": { createClient: async () => client },
   });
   await assert.rejects(requireInternalIdentity(), (error) => error === redirect);
@@ -94,9 +96,44 @@ test("la lecture d’identité attend la requête avant tout accès aux cookies"
     "next/server": { connection: async () => { throw nextPrerender; } },
     "next/headers": { cookies: () => assert.fail("Les cookies ne doivent pas être lus au prérendu.") },
     "@/lib/supabase/config": { authCookieName: "nova-session" },
+    "./store": { readSessionAccess: async () => undefined },
     "@/lib/supabase/server": { createClient: () => assert.fail("Auth ne doit pas démarrer au prérendu.") },
   });
   await assert.rejects(verifiedIdentity(), (err) => err === nextPrerender);
+});
+
+test("une réactivation exige une nouvelle session Auth vérifiée", async () => {
+  const sessionId = "09ae4721-b30e-4be2-baa2-6f584917c648";
+  let state = "disabled";
+  let current = false;
+  let tokenSubject = id;
+  const { verifiedIdentity } = loadModule("lib/internal/session", {}, {
+    "server-only": {},
+    "next/server": { connection: async () => {} },
+    "next/headers": { cookies: async () => ({ getAll: () => [{ name: "nova-session" }] }) },
+    "@/lib/supabase/config": { authCookieName: "nova-session" },
+    "@/lib/supabase/server": {
+      createClient: async () => ({ auth: {
+        getUser: async () => ({ data: { user: { id } } }),
+        getClaims: async () => ({ data: { claims: { sub: tokenSubject, session_id: sessionId } } }),
+      } }),
+    },
+    "./store": {
+      readSessionAccess: async () => ({ state, reconnect_after: new Date() }),
+      checkReconnectedSession: async (actor, session) => {
+        assert.equal(actor, id);
+        assert.equal(session, sessionId);
+        return current;
+      },
+    },
+  });
+  assert.equal((await verifiedIdentity()).status, "disabled");
+  state = "active";
+  assert.equal((await verifiedIdentity()).status, "signed-out");
+  current = true;
+  assert.equal((await verifiedIdentity()).status, "verified");
+  tokenSubject = "identité différente";
+  assert.equal((await verifiedIdentity()).status, "signed-out");
 });
 
 function loadStore(pool, env = {}) {
@@ -119,7 +156,7 @@ test("la lecture se ferme si le profil est désactivé dans la transaction coura
   assert.deepEqual(queries.map(({ sql }) => sql), [
     "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
     "SET LOCAL ROLE nova_internal",
-    "SELECT set_config('nova.user_id', $1::uuid::text, true)",
+    "SELECT set_config('nova.user_id', coalesce($1::uuid::text, ''), true)",
     "SELECT role, state FROM nova.profiles WHERE auth_user_id = $1", "COMMIT",
   ]);
   assert.equal(queries[2].params[0], id);
@@ -265,6 +302,7 @@ test("une connexion réussie libère la réservation et ouvre les demandes", asy
     "@/lib/internal/store": {
       reserveLogin: async () => ({ id, retryAfter: 0 }),
       finishLogin: async (...args) => { calls.push(args); },
+      readInternalProfile: async () => active,
     },
     "@/lib/supabase/server": { createClient: async () => ({ auth: { signInWithPassword: async () => ({
       data: { session: {}, user: { id } }, error: null,

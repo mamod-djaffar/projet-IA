@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { listHref, listQuery, requestDate, requestHref, statusClass, type ListSearchParams } from "@/lib/internal/contracts";
 import { requireInternalIdentity } from "@/lib/internal/session";
 import { readRequestDetail } from "@/lib/internal/store";
+import { diagnostic } from "@/lib/diagnostics";
 import InternalFrame from "../../internal-frame";
 import ConfirmationHistory from "./confirmation-history";
 import TreatmentForm from "./treatment-form";
@@ -20,13 +21,16 @@ async function RequestDetail({ params, searchParams }: Props) {
   const userId = await requireInternalIdentity();
   const [{ reference }, search] = await Promise.all([params, searchParams]);
   const { page, todo, filters } = listQuery(search);
-  const result = await readRequestDetail(userId, reference).catch(() => null);
+  const result = await readRequestDetail(userId, reference).catch(() => {
+    diagnostic("lecture.detail.echec", "error");
+    return null;
+  });
   if (result && result.access !== "allowed") redirect("/interne/acces");
 
   const detail = result?.request;
   const events = result?.events ?? [];
   return (
-    <InternalFrame>
+    <InternalFrame admin={result?.access === "allowed" && result.role === "admin"}>
       <a className="secondary-action detail-back" href={listHref(todo, page, filters)}>Retour aux demandes</a>
       {!result ? (
         <section className="panel" role="alert">

@@ -12,6 +12,7 @@ export default function LoginForm() {
   useEffect(() => { if (result.status !== "idle") error.current?.focus(); }, [result]);
 
   const message = result.status === "invalid" ? "Adresse email ou mot de passe incorrect." :
+    result.status === "disabled" ? "Votre compte est désactivé. Contactez le support." :
     result.status === "limited" ? `Trop de tentatives rapprochées. Réessayez dans ${result.retryAfter} secondes.` :
     result.status === "unavailable" ? "La connexion est momentanément indisponible. Réessayez dans quelques instants." : "";
 

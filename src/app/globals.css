@@ -174,9 +174,11 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 .internal-header .brand { color: white; }
 .internal-context { font-size: 14px; }
 .internal-header nav { margin-inline-end: auto; }
+.internal-header nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-items { list-style: none; padding: 0; display: grid; gap: 16px; }
+.admin-category { border-top: 1px solid var(--border); padding-top: 12px; }
+.admin-commands { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .admin-edit-panel { margin-block: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 6px; }
-.admin-edit-panel .field { margin-top: 8px; }
-.admin-edit > [hidden] { display: none; }
 .admin-confirmation {
   width: min(34rem, calc(100% - 2rem));
   margin: auto;
@@ -187,6 +189,9 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 }
 .admin-confirmation .admin-edit-panel { margin: 0; padding: 20px; border: 0; }
 .admin-confirmation::backdrop { background: rgb(0 0 0 / 55%); }
+.admin-items h2, .admin-items h3 { overflow-wrap: anywhere; }
+.admin-edit-panel .field { margin-top: 8px; }
+.admin-edit > [hidden] { display: none; }
 .internal-header nav a {
   display: inline-flex;
   min-height: 44px;
