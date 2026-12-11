@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { readTeam } from "@/lib/internal/admin";
 import { requireInternalIdentity } from "@/lib/internal/session";
 import { areAccountEmailsEnabled } from "@/lib/internal/account-links";
-import { saveTeamAccess, saveTeamRecovery } from "../admin-actions";
+import { saveTeamAccess, saveTeamInvitation, saveTeamRecovery } from "../admin-actions";
 import AdminForm from "../admin-form";
 import InternalFrame from "../internal-frame";
 
@@ -19,6 +19,19 @@ async function TeamScreen() {
   return (
     <InternalFrame admin={team !== undefined} current="team">
       <h1>Utilisateurs</h1>
+      {team !== undefined && (emailEnabled
+        ? <section className="panel" aria-label="Invitation">
+          <AdminForm label="Inviter une personne" title="Nouvelle invitation" fields={{}}
+            input={{ label: "Adresse email", initial: "", type: "email", limit: 254 }} roleChoice
+            duplicateMessage="Cette adresse est déjà utilisée. Utilisez le renvoi sur le compte en attente ou reprenez l’invitation si la ligne manque."
+            successMessage="Invitation demandée." action={saveTeamInvitation} />
+          <AdminForm label="Reprendre une invitation" title="Reprendre une invitation interrompue"
+            effect="Renseignez l’adresse et le rôle de l’invitation initiale. Un lien sera redemandé pour cette même invitation."
+            fields={{ operation: "retry" }} input={{ label: "Adresse email", initial: "", type: "email", limit: 254 }} roleChoice
+            duplicateMessage="Cette invitation ne peut pas être reprise avec cette adresse et ce rôle."
+            successMessage="Invitation demandée." action={saveTeamInvitation} />
+        </section>
+        : <p role="status">Les invitations et réinitialisations par email sont momentanément indisponibles.</p>)}
       {team === undefined ? <p role="alert">Impossible de charger les utilisateurs. Réessayez en actualisant la page.</p>
         : <ul className="admin-items">
           {team.map((member) => {
@@ -29,6 +42,11 @@ async function TeamScreen() {
               <li key={member.id} className="panel">
                 <h2>{member.email}</h2>
                 <p>{roles[member.role]} · {states[member.state]}</p>
+                {emailEnabled && member.state === "pending" && <AdminForm
+                  label="Renvoyer l’invitation" title={`Renvoyer l’invitation à ${member.email}`}
+                  effect="La personne recevra un lien pour terminer l’activation."
+                  fields={{ value: member.email, role: member.role, operation: "retry" }} successMessage="Invitation demandée."
+                  duplicateMessage="Ce compte ne peut plus recevoir cette invitation." action={saveTeamInvitation} />}
                 {emailEnabled && member.state === "active" && <AdminForm
                   label="Envoyer un lien de réinitialisation" title={`Réinitialisation pour ${member.email}`}
                   effect="La personne recevra un lien pour choisir un nouveau mot de passe."

@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-11-2026 17:21
+last_updated: 12-11-2026 18:10
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -56,8 +56,8 @@ development_status:
   epic-2-retrospective: optional
 
   epic-3: in-progress
-  # Invitation, activation, rôles, lien utilisé et renvoi explicite vérifiés. Blocage des doubles invitations à confirmer.
-  3-1-inviter-une-personne-et-voir-son-activation: in-progress
+  # C1–C4 validés. Migration appliquée. Deuxième invitation ordinaire refusée sans nouvel email TEM.
+  3-1-inviter-une-personne-et-voir-son-activation: done
   # Récupération réelle et invalidation de l’ancienne session validées. Demande lancée par l’administrateur reçue par TEM.
   3-2-retrouver-l-accès-à-mon-compte: done
   3-3-retirer-ou-rendre-les-accès-d-un-collègue: done

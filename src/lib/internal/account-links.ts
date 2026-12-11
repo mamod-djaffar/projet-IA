@@ -3,9 +3,18 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { authFetch, getSupabaseServerConfig } from "@/lib/supabase/config";
 import { asInternalUser } from "./store";
+import type { AdminResult } from "./admin";
+import type { InternalRole } from "./contracts";
 
 type LinkFlow = "invite" | "recovery";
 type LinkSession = { access: string; refresh: string; flow: LinkFlow; expires: number };
+type InviteReservation = {
+  result: "reserved" | "wait" | "duplicate" | "missing" | "forbidden" | "invalid";
+  marker: string;
+  command: string;
+  confirmed: boolean;
+};
+
 export const linkCookie = "nova-compte-provisoire";
 export const linkPath = "/connexion/mot-de-passe";
 export const linkLifetime = 600;
@@ -54,6 +63,32 @@ export async function sendPasswordRecovery(userId: string | null, email: string 
   if (!address) return false;
   const { error } = await auth.resetPasswordForEmail(address, { redirectTo });
   return !error;
+}
+
+export async function inviteTeamMember(userId: string, email: string, role: InternalRole, retry: boolean): Promise<AdminResult> {
+  const { auth, redirectTo } = authClient(true);
+  const { auth: recovery } = authClient();
+  const reservation = await asInternalUser(userId, "write", async (db) => {
+    const { rows: [row] } = await db.query<InviteReservation>("SELECT * FROM nova.reserve_team_invite($1, $2, $3)", [email, role, retry]);
+    return row;
+  });
+  if (reservation.result !== "reserved") return reservation.result;
+
+  let sent = false;
+  try {
+    const result = reservation.confirmed ? await recovery.resetPasswordForEmail(email, { redirectTo })
+      : await auth.admin.inviteUserByEmail(email, { redirectTo, data: { nova_invitation: reservation.marker } });
+    sent = !result.error;
+  } finally {
+    const stored = await asInternalUser(userId, "write", async (db) => {
+      const { rows: [row] } = await db.query<{ stored: boolean }>(
+        "SELECT nova.finish_team_invite($1, $2) AS stored", [email, reservation.command],
+      );
+      return row.stored;
+    });
+    if (!stored) sent = false;
+  }
+  return sent ? "saved" : "email-unavailable";
 }
 
 export function protectLinkSession(session: LinkSession) {

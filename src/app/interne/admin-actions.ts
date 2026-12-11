@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { isEmail } from "@/lib/deposit/fields";
 import { changeTeamAccess, readTeam, requestManualConfirmation, type AdminResult } from "@/lib/internal/admin";
-import { areAccountEmailsEnabled, sendPasswordRecovery } from "@/lib/internal/account-links";
+import { areAccountEmailsEnabled, inviteTeamMember, sendPasswordRecovery } from "@/lib/internal/account-links";
 import { finishLogin, reserveLogin } from "@/lib/internal/store";
 import { headers } from "next/headers";
 import { diagnostic } from "@/lib/diagnostics";
@@ -47,6 +47,14 @@ export async function saveManualConfirmation(reference: string, _previous: Admin
   const previous = text(form, "previous");
   if (!uuid.test(command) || (previous !== "" && !uuid.test(previous))) return "invalid";
   return mutate((userId) => requestManualConfirmation(userId, command, reference, previous || null));
+}
+
+export async function saveTeamInvitation(_previous: AdminResult, form: FormData): Promise<AdminResult> {
+  const email = text(form, "value").trim().toLowerCase();
+  const role = text(form, "role");
+  if (!isEmail(email) || email.length > 254 || (role !== "admin" && role !== "collaborator")) return "invalid";
+  if (!areAccountEmailsEnabled()) return "email-unavailable";
+  return mutate((userId) => inviteTeamMember(userId, email, role, text(form, "operation") === "retry"), "compte.modifie");
 }
 
 export async function saveTeamRecovery(_previous: AdminResult, form: FormData): Promise<AdminResult> {
