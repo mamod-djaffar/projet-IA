@@ -16,6 +16,7 @@ const updated = "nouveau-support@example.test";
 const password = "Mot-de-passe-fictif-uniquement";
 const monitorSecret = "secret-de-surveillance-fictif-uniquement";
 const loadTest = process.argv[2] === "--charge";
+const challengeNotice = process.argv[2] === "--notice-challenge";
 const production = loadTest && process.argv.includes("--production");
 const screenLoad = loadTest && process.argv.includes("--ecran");
 const screenWitness = loadTest && process.argv.includes("--ecran-temoin");
@@ -113,7 +114,8 @@ async function application(dbUrl, authPort, run) {
       NOVA_INTERNAL_DATABASE_URL: connection("recette_internal"),
       NOVA_AUTH_URL: `http://127.0.0.1:${authPort}`,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle-fictive",
-      NOVA_PRIVACY_NOTICE_FILE: noticePath,
+      NOVA_PRIVACY_NOTICE_FILE: challengeNotice ? "" : noticePath,
+      NOVA_PRIVACY_NOTICE_MODE: challengeNotice ? "challenge" : "",
       NOVA_DEPOSIT_TRUST_PROXY: loadTest ? "1" : "0",
       NOVA_DEPOSIT_IP_SECRET: "secret-de-depot-fictif-uniquement",
       NOVA_MONITOR_DATABASE_URL: connection("recette_monitor"),
@@ -338,6 +340,29 @@ async function measureLoad(origin, cookies, db) {
   await reportLoad(db, measures, "réponses HTTP complètes");
 }
 
+async function exerciseChallengeNotice(origin) {
+  const document = await readFile(join(root, "_bmad-output/implementation-artifacts/notice-donnees-brouillon.md"), "utf8");
+  const approvedCopy = document.split(/\r?\n/).filter((line) => line.startsWith("> ")).map((line) => line.slice(2));
+  assert.equal(approvedCopy.length, 6);
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await page.goto(origin);
+    const notice = page.getByRole("region", { name: approvedCopy[0].replaceAll("**", ""), exact: true });
+    await notice.waitFor();
+    const details = notice.getByText("En savoir plus sur vos données", { exact: true });
+    assert.equal(await notice.locator("details").getAttribute("open"), null);
+    await details.press("Enter");
+    const paragraph = notice.locator("p");
+    assert.deepEqual(await paragraph.allTextContents(), approvedCopy.slice(1));
+    const supportLinks = await notice.getByRole("link", { name: "contact de support affiché", exact: true }).evaluateAll(
+      (links) => links.map((link) => link.getAttribute("href")),
+    );
+    assert.deepEqual(supportLinks, [`mailto:${previous}`, `mailto:${previous}`]);
+    console.log("4.8 : texte approuvé intégral, ouverture au clavier et contact commun vérifiés dans Edge.");
+  } finally { await browser.close(); }
+}
+
 await avecBaseJetable(async (db) => {
   for (const user of users) {
     await db.query("INSERT INTO auth.users(id, email) VALUES ($1, $2)", [user.id, user.email]);
@@ -360,6 +385,7 @@ await avecBaseJetable(async (db) => {
     const connect = production ? avecTlsJetable : avecConnexionJetable;
     await connect(db, (dbUrl) => application(dbUrl, authPort, async (origin, receiptPath) => {
       if (loadTest) return (screenLoad || screenWitness ? measureScreen : measureLoad)(origin, cookies, db);
+      if (challengeNotice) return exerciseChallengeNotice(origin);
       await exerciseProbe(origin, receiptPath);
       const browser = await chromium.launch({ channel: "msedge", headless: true });
       try {

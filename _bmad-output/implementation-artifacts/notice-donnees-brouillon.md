@@ -2,7 +2,7 @@
 
 Structure approuvée le 10 décembre 2026 pour préparation. Les éléments entre crochets sont à renseigner et à faire valider par le responsable du traitement. Ce document est conservé dans le dossier BMAD jusqu’à la validation du texte. [Exemples de mentions d’information de la CNIL](https://www.cnil.fr/fr/exemples-de-formulaire-de-collecte-de-donnees-a-caractere-personnel)
 
-## Texte définitif proposé pour le challenge, à valider
+## Texte du challenge approuvé le 12 décembre 2026
 
 ### Sur le formulaire
 
@@ -20,7 +20,7 @@ Structure approuvée le 10 décembre 2026 pour préparation. Les éléments entr
 >
 > Utilisez le contact de support affiché pour demander l’accès à une information qui vous concerne, sa correction ou son effacement. Indiquez la référence si vous l’avez. L’équipe vérifiera que la demande vous concerne avant d’agir.
 
-Le contact affiché doit être joignable par les testeurs. Ce texte concerne uniquement les séances pédagogiques autorisées. Le tableau ci-dessous distingue les durées proposées des décisions nécessaires pour une ouverture réelle.
+Le formulaire affiche ce texte quand `NOVA_PRIVACY_NOTICE_MODE=challenge` est défini et qu’aucun fichier de notice n’est configuré. Le contact provient du paramètre de support commun. Le 12 décembre 2026, Mamod a validé l’affichage et confirmé que `novaservices.contact@proton.me` est joignable et correspond au lien. Ce texte concerne les séances pédagogiques autorisées. Le tableau ci-dessous distingue les durées proposées des décisions nécessaires pour une ouverture réelle.
 
 | Catégorie | Proposition pour la recette fictive | Avant utilisation réelle |
 |---|---|---|

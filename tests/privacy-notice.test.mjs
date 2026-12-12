@@ -30,6 +30,8 @@ test("Le serveur lit la notice prévue seulement quand un fichier est configuré
     const config = {};
     const { readPrivacyNotice } = loadModule("lib/deposit/privacy-notice", config, dependencies);
     assert.equal(await readPrivacyNotice(), null);
+    config.NOVA_PRIVACY_NOTICE_MODE = "challenge";
+    assert.equal(await readPrivacyNotice(), "challenge");
     config.NOVA_PRIVACY_NOTICE_FILE = path;
     await writeFile(path, "\uFEFF" + JSON.stringify(approved));
     assert.equal((await readPrivacyNotice()).controller, "Organisme fictif");

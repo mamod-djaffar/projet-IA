@@ -15,9 +15,9 @@ export function approvedPrivacyNotice(value: unknown): PrivacyNotice | null {
   return notice;
 }
 
-export async function readPrivacyNotice() {
+export async function readPrivacyNotice(): Promise<PrivacyNotice | "challenge" | null> {
   const path = process.env.NOVA_PRIVACY_NOTICE_FILE;
-  if (!path) return null;
+  if (!path) return process.env.NOVA_PRIVACY_NOTICE_MODE === "challenge" ? "challenge" : null;
   const contents = await readFile(path, "utf8");
   if (contents.length > 20_000) throw new Error("Notice de confidentialité trop volumineuse.");
   const notice = approvedPrivacyNotice(JSON.parse(contents.replace(/^\uFEFF/, "")));

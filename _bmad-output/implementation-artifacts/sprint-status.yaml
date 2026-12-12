@@ -75,13 +75,13 @@ development_status:
   4-3-tester-les-limites-de-dépôt-et-de-connexion: review
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  # 400/400 requêtes HTTP locales après optimisation. Liste 96/100 sous 2 s. Dépassement Edge encore visible. Mesure hébergée et heures Yahoo à relever.
+  # Optimisations et preuves locales validées par Mamod. 400/400 requêtes HTTP, liste 96/100 sous 2 s. Affichage cible et heures Yahoo à relever.
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
-  # Sonde et contrôle de configuration testés. Planificateur Windows et Healthchecks Hobbyist documentés pour le challenge. Canal et double réception à qualifier.
+  # Recette pédagogique validée. DOWN après 7 min 30 s, alertes et rétablissement reçus sur Proton et Yahoo. Surveillance Nova réelle à valider.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
   # Export, preuve et restauration testés localement. Signal immédiat en cas d’échec. Hébergement et délai réel à qualifier.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
-  # Notice vérifiée localement. Texte définitif du challenge proposé pour validation, conditions d’ouverture réelle à compléter.
+  # Recette pédagogique validée, texte visible et contact joignable confirmés. Conditions d’exploitation réelle à compléter.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
   4-9-décider-si-le-pilote-peut-ouvrir: backlog
   epic-4-retrospective: optional
