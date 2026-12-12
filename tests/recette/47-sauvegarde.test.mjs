@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -7,24 +8,30 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const script = fileURLToPath(new URL("../../scripts/exploitation/sauvegarde.bash", import.meta.url));
+const verifier = fileURLToPath(new URL("../../scripts/exploitation/verifier-archive.bash", import.meta.url));
+const ageDirectory = process.env.NOVA_RECETTE_AGE_BIN;
 const mocks = {
   flock: '[[ "$NOVA_FAKE_SCENARIO" != verrou ]]',
   pg_dump: '[[ "$NOVA_FAKE_SCENARIO" != export ]] || exit 1\nprintf "base fictive"',
   pg_dumpall: 'printf "roles fictifs"',
+  pg_restore: '[[ "$*" == --list ]] && [[ "$(cat)" == "base fictive" ]]',
   age: 'cat >/dev/null\nprintf "archive-age-fictive" > "$4"',
   aws: 'exec node "$NOVA_FAKE_AWS" "$@"',
 };
 
-test("La sauvegarde n’actualise la preuve qu’après un dépôt vérifié et protégé", async () => {
+test(ageDirectory ? "La sauvegarde chiffre réellement les deux exports et exige la bonne clé" :
+  "La sauvegarde n’actualise la preuve qu’après un dépôt vérifié et protégé", async () => {
   const tmp = await mkdtemp(join(resolve(tmpdir()), "nova-sauvegarde-"));
   const bin = join(tmp, "bin");
   const fakeAws = join(tmp, "aws.cjs");
   const receiptPath = join(tmp, "recu.json");
   const payload = join(tmp, "archive.len");
+  const archive = join(tmp, "capture.tar");
   const bash = process.env.NOVA_RECETTE_BASH || "bash";
   try {
     await mkdir(bin);
     for (const [command, body] of Object.entries(mocks)) {
+      if (ageDirectory && command === "age") continue;
       await writeFile(join(bin, command), `#!/usr/bin/env bash\nset -e\n${body}\n`, { mode: 0o700 });
     }
     await writeFile(fakeAws, `
@@ -36,6 +43,7 @@ test("La sauvegarde n’actualise la preuve qu’après un dépôt vérifié et 
         const path=args[args.indexOf("--body")+1];
         if (fs.readFileSync(path).includes("base fictive")) process.exit(3);
         fs.writeFileSync(process.env.NOVA_FAKE_SIZE, String(fs.statSync(path).size));
+        if (process.env.NOVA_RECETTE_AGE_BIN) fs.copyFileSync(path, process.env.NOVA_FAKE_ARCHIVE);
         console.log(JSON.stringify({ VersionId:"version-fictive" }));
       } else if (args.includes("head-object")) {
         if (args[args.indexOf("--version-id")+1] !== "version-fictive") process.exit(4);
@@ -46,14 +54,35 @@ test("La sauvegarde n’actualise la preuve qu’après un dépôt vérifié et 
           ObjectLockRetainUntilDate:new Date(at.getTime()+30*86400000).toISOString() }));
       } else process.exit(3);
     `);
-    const run = (scenario) => spawnSync(bash, [
-      "-c", 'if command -v cygpath >/dev/null; then NOVA_FIXTURE_BIN="$(cygpath -u "$NOVA_FIXTURE_BIN")"; fi; export PATH="$NOVA_FIXTURE_BIN:$PATH"; bash "$1"',
-      "_", script,
+    const executable = (name) => join(ageDirectory, process.platform === "win32" ? `${name}.exe` : name);
+    const ageCommand = (name, args) => spawnSync(executable(name), args, { encoding: "utf8", windowsHide: true });
+    const key = join(tmp, "recette.agekey");
+    const wrongKey = join(tmp, "autre.agekey");
+    let recipient = "fictif";
+    if (ageDirectory) {
+      for (const identity of [key, wrongKey]) {
+        assert.equal(ageCommand("age-keygen", ["-o", identity]).status, 0, "Création de la clé de recette");
+      }
+      const derived = ageCommand("age-keygen", ["-y", key]);
+      assert.equal(derived.status, 0);
+      recipient = derived.stdout.trim();
+      assert.match(recipient, /^age1[0-9a-z]+$/);
+    }
+    const run = (scenario, command = script, args = []) => spawnSync(bash, [
+      "-c", `
+        if command -v cygpath >/dev/null; then
+          NOVA_FIXTURE_BIN="$(cygpath -u "$NOVA_FIXTURE_BIN")"
+          if [[ -n "$NOVA_RECETTE_AGE_BIN" ]]; then NOVA_RECETTE_AGE_BIN="$(cygpath -u "$NOVA_RECETTE_AGE_BIN")"; fi
+        fi
+        if [[ -n "$NOVA_RECETTE_AGE_BIN" ]]; then PATH="$NOVA_RECETTE_AGE_BIN:$PATH"; fi
+        export PATH="$NOVA_FIXTURE_BIN:$PATH"
+        bash "$@"`,
+      "_", command, ...args,
     ], {
       encoding: "utf8", windowsHide: true, timeout: 20_000,
       env: {
-        ...process.env, NOVA_FIXTURE_BIN: bin, NOVA_FAKE_AWS: fakeAws, NOVA_FAKE_SIZE: payload,
-        NOVA_FAKE_SCENARIO: scenario, PGSERVICE: "nova-fictif", NOVA_BACKUP_AGE_RECIPIENT: "fictif",
+        ...process.env, NOVA_FIXTURE_BIN: bin, NOVA_FAKE_AWS: fakeAws, NOVA_FAKE_SIZE: payload, NOVA_FAKE_ARCHIVE: archive,
+        NOVA_FAKE_SCENARIO: scenario, PGSERVICE: "nova-fictif", NOVA_BACKUP_AGE_RECIPIENT: recipient,
         NOVA_BACKUP_BUCKET: "fictif", NOVA_MONITOR_BACKUP_RECEIPT: receiptPath,
       },
     });
@@ -66,6 +95,40 @@ test("La sauvegarde n’actualise la preuve qu’après un dépôt vérifié et 
     assert.equal(evidence.versionId, "version-fictive");
     assert.match(evidence.sha256, /^[a-f0-9]{64}$/);
     assert.ok(Date.parse(evidence.verifiedAt) >= Date.parse(evidence.pointAt));
+    if (ageDirectory) {
+      assert.equal(createHash("sha256").update(await readFile(archive)).digest("hex"), evidence.sha256);
+      const members = [["base.dump.age", "base fictive"], ["roles.sql.age", "roles fictifs"]];
+      const extract = spawnSync("tar", ["-xf", archive, "-C", tmp, "--", ...members.map(([name]) => name)]);
+      assert.equal(extract.status, 0, extract.error?.message ?? extract.stderr?.toString());
+      for (const [name, expected] of members) {
+        const path = join(tmp, name);
+        assert.ok(!(await readFile(path)).includes(expected));
+        const wrong = ageCommand("age", ["-d", "-i", wrongKey, path]);
+        assert.equal(wrong.status, 1);
+        assert.equal(wrong.stdout, "");
+        const recovered = ageCommand("age", ["-d", "-i", key, path]);
+        assert.equal(recovered.status, 0);
+        assert.equal(recovered.stdout, expected);
+      }
+      const verified = run("ok", verifier, [archive, evidence.sha256, key]);
+      assert.equal(verified.status, 0, verified.stderr);
+      assert.match(verified.stdout, /^Archive vérifiée\./);
+
+      const wrongHash = run("ok", verifier, [archive, "0".repeat(64), key]);
+      assert.equal(wrongHash.status, 1);
+      assert.match(wrongHash.stderr, /empreinte/);
+      const wrongIdentity = run("ok", verifier, [archive, evidence.sha256, wrongKey]);
+      assert.equal(wrongIdentity.status, 1);
+      assert.match(wrongIdentity.stderr, /rôles/);
+
+      const partial = join(tmp, "incomplete.tar");
+      assert.equal(spawnSync("tar", ["-cf", partial, "-C", tmp, "--", "base.dump.age"]).status, 0);
+      const partialHash = createHash("sha256").update(await readFile(partial)).digest("hex");
+      const wrongMembers = run("ok", verifier, [partial, partialHash, key]);
+      assert.equal(wrongMembers.status, 1);
+      assert.match(wrongMembers.stderr, /inventaire/);
+      return;
+    }
     for (const scenario of ["export", "stockage", "protection", "version"]) {
       const failed = run(scenario);
       assert.ok(Number.isInteger(failed.status) && failed.status !== 0, failed.error?.message ?? failed.stderr);

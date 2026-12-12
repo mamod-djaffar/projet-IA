@@ -35,21 +35,21 @@ Le script exporte la base complète et les rôles PostgreSQL dans deux flux chif
 4. Réappliquer depuis le registre indépendant les suppressions, désactivations et diminutions de droits postérieures au point choisi. Rapprocher les envois restaurés avec leur résultat chez le prestataire. Garder les accès fermés si les traces sont incomplètes ou si un contrôle échoue. Une confirmation incertaine reste en attente.
 5. Consigner le dernier point cohérent récupéré et l’heure de retour vérifié. Comparer aux objectifs de 24 h de perte maximale et d’un jour ouvré après prise en charge. Communiquer le résultat au référent et conserver les preuves dans l’espace privé.
 
-Après avoir préparé le service PostgreSQL de restauration et les valeurs du reçu, les commandes suivantes récupèrent la version attendue, contrôlent son empreinte et examinent la liste de l’export avant toute écriture. Utiliser un dossier isolé et un compte de lecture du stockage distinct du compte applicatif.
+Après avoir préparé les valeurs du reçu, récupérer la version attendue et exécuter le contrôle préalable avant toute écriture. Utiliser un nouveau dossier isolé et un compte de lecture du stockage distinct du compte applicatif.
 
 ```bash
 aws --endpoint-url https://s3.fr-par.scw.cloud s3api get-object \
-  --bucket "$ARCHIVE_BUCKET" --key "$OBJECT_KEY" --version-id "$OBJECT_VERSION" archives.tar
-printf '%s  archives.tar\n' "$ARCHIVE_SHA256" | sha256sum --check
-tar -tf archives.tar
-tar -xf archives.tar -- base.dump.age roles.sql.age
-age --decrypt -i "$CLE_PRIVEE_RESTAURATION" base.dump.age | pg_restore --list
+  --bucket "$ARCHIVE_BUCKET" --key "$OBJECT_KEY" --version-id "$OBJECT_VERSION" archives.tar &&
+bash scripts/exploitation/verifier-archive.bash archives.tar "$ARCHIVE_SHA256" "$CLE_PRIVEE_RESTAURATION"
 ```
 
-Après revue des rôles et de la liste de l’export, restaurer sur le service isolé vérifié. Activer `pipefail` pour propager aussi un échec du déchiffrement.
+Le contrôle compare l’empreinte au reçu, exige exactement les deux membres attendus et vérifie leur déchiffrement complet. Il demande à `pg_restore` de lire la liste de l’export en flux. Il ne se connecte à aucune base et ne crée aucun fichier déchiffré. Une erreur laisse la restauration en attente.
+
+Après la réussite du contrôle, extraire les deux membres chiffrés dans le dossier isolé et examiner les rôles en privé. Après revue, restaurer sur le service isolé vérifié. Activer `pipefail` pour propager aussi un échec du déchiffrement.
 
 ```bash
 set -o pipefail
+tar -xf archives.tar -- base.dump.age roles.sql.age
 age --decrypt -i "$CLE_PRIVEE_RESTAURATION" base.dump.age |
   PGSERVICE=nova_restauration pg_restore --no-password --exit-on-error --single-transaction --dbname='service=nova_restauration'
 ```
@@ -58,4 +58,14 @@ age --decrypt -i "$CLE_PRIVEE_RESTAURATION" base.dump.age |
 
 - La sonde a refusé un secret manquant, erroné ou partagé avec le travailleur email. Elle distingue une file saine, un retard, un envoi bloqué et l’acheminement incertain après vingt-quatre heures. Les tests de droits confirment les refus directs. Aucun appel n’a changé la file ni déclenché un email.
 - Avec des outils simulés, le script de sauvegarde a écrit un reçu après un stockage vérifié. Les échecs de l’export, de l’envoi à l’espace de stockage, de la protection et de la version ont conservé le reçu précédent.
-- Le banc de restauration a réappliqué une suppression, une désactivation et une réduction de rôle. Il a vérifié le dépôt et le traitement après reprise. Les preuves d’un espace Scaleway réel, d’un vrai chiffrement avec les clés retenues, d’une restauration hébergée et de la réception d’alerte restent à recueillir.
+- Le banc de restauration a réappliqué une suppression, une désactivation et une réduction de rôle. Il a vérifié le dépôt et le traitement après reprise. Les preuves d’un espace Scaleway réel, du chiffrement avec les clés retenues et de la restauration hébergée restent à recueillir.
+- Le 12 décembre 2026, le script de sauvegarde a utilisé le véritable exécutable `age` 1.4.0, contrôlé par l’empreinte officielle GitHub. Les exports et le stockage étaient simulés. L’empreinte de l’archive concorde avec le reçu. Les deux fichiers chiffrés ont rendu exactement leurs contenus fictifs avec la bonne clé et ont refusé une autre clé. Les clés ont été créées pour le test et retirées avec le dossier temporaire. [Distribution age](https://github.com/FiloSottile/age/releases/tag/v1.4.0)
+- Le contrôle préalable a accepté l’archive fictive valide et refusé une empreinte différente, une autre clé et une archive à laquelle il manque un membre. Le chiffrement utilisait le véritable exécutable `age`. La lecture de l’inventaire par `pg_restore` était simulée pour le banc. La preuve avec un export PostgreSQL réel reste à recueillir sur l’environnement isolé.
+
+Pour rejouer uniquement la preuve du chiffrement avec une copie portable de `age`, renseigner le dossier des deux exécutables, puis préciser Git Bash sous Windows.
+
+```powershell
+$env:NOVA_RECETTE_AGE_BIN = 'C:/chemin/vers/age'
+$env:NOVA_RECETTE_BASH = 'C:/Program Files/Git/bin/bash.exe'
+node --test tests/recette/47-sauvegarde.test.mjs
+```

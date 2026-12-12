@@ -79,7 +79,7 @@ development_status:
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
   # Recette pédagogique validée. DOWN après 7 min 30 s, alertes et rétablissement reçus sur Proton et Yahoo. Surveillance Nova réelle à valider.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
-  # Export, preuve et restauration testés localement. Signal immédiat en cas d’échec. Hébergement et délai réel à qualifier.
+  # Vrai chiffrement age et précontrôle d’archive vérifiés sur exports fictifs. Stockage réel, restauration hébergée et délais à qualifier.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
   # Recette pédagogique validée, texte visible et contact joignable confirmés. Conditions d’exploitation réelle à compléter.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
