@@ -90,9 +90,23 @@ Le lanceur utilise `http://localhost:3000`. L’adresse `127.0.0.1` est égaleme
 
 Le lot des 26 demandes fictives permet aussi de vérifier la recherche et les filtres avec `tests/recette/1314-lancer.ps1 -RechercheSeule`. L’option `-TraitementEtRecherche` exécute les deux scénarios avec une seule saisie des mots de passe fictifs.
 
-Sur le proxy de production, utilisez un format de journal d’accès sans paramètres d’URL pour les routes internes. Journalisez le chemin avec `$uri` et excluez `$request`, `$request_uri` et `$args`, car le texte de recherche peut contenir un nom.
+Sur le proxy de production, utilisez un format de journal d’accès sans paramètres d’URL pour les routes internes et `/connexion/mot-de-passe`. Journalisez le chemin avec `$uri`. Gardez les paramètres de recherche et les jetons de lien hors des journaux, y compris les journaux d’erreur et ceux d’un éventuel intermédiaire.
 
 Pour la première partie du suivi des confirmations, appliquez dans l’ordre `supabase/migrations/20261210010000_public_confirmation_status.sql` et `supabase/migrations/20261210011000_admin_confirmation_history.sql`. Le formulaire affiche l’état de son dépôt et le détail présente le relevé à l’administrateur. Ajoutez `-SuiviEmail` à `-TraitementEtRecherche` pour vérifier automatiquement ces accès pendant le même passage. L’envoi et les reprises seront activés après qualification du prestataire.
+
+Pour Utilisateurs et Paramètres, appliquez `supabase/migrations/20261210011200_internal_administration.sql`. Le lanceur `tests/recette/1314-lancer.ps1 -Administration` vérifie les droits des deux comptes fictifs en lecture seule. La gestion des comptes existants, des catégories et du support fonctionne indépendamment du service d’envoi. Le compte technique retrouve les actions administratives dans `nova.admin_events`.
+
+### Confirmation email en recette
+
+Le [dossier Scaleway TEM](_bmad-output/implementation-artifacts/recette-scaleway-tem.md) rassemble la vérification RGPD, le prix, les DNS, le compte dédié et la commande de recette.
+
+L’envoi est désactivé par défaut. Après qualification du prestataire et du domaine, appliquez `supabase/migrations/20261210011500_confirmation_worker.sql`. Préparez un compte de connexion PostgreSQL dédié membre de `nova_confirmation_worker`. Ce compte ne reçoit pas d’accès direct aux tables métier. Renseignez ses paramètres et ceux de Scaleway TEM dans les secrets du serveur, selon `.env.example`.
+
+Configurez `NOVA_EMAIL_MODE=recette` et `NOVA_EMAIL_TEST_RECIPIENT` avec une boîte fictive maîtrisée avant de régler `NOVA_EMAIL_ENABLED=1`. Dans ce mode, la tâche ne traite que les confirmations destinées à cette adresse. Le mode `production` traite l’ensemble de la file après autorisation de mise en service.
+
+Les invitations et réinitialisations utilisent les modèles et le relais SMTP de Supabase Auth. La [recette groupée](_bmad-output/implementation-artifacts/recette-scaleway-tem.md) indique la migration, les modèles et les essais à effectuer ensemble sur le projet fictif. L’accès interne existant fonctionne avec `NOVA_AUTH_EMAIL_ENABLED=0`.
+
+La tâche planifiée appelle chaque minute la route privée `POST /api/exploitation/confirmations` en boucle locale. Le serveur exige un en-tête `Authorization: Bearer …` correspondant à `NOVA_CONFIRMATION_WORKER_SECRET` (32 caractères minimum). Stockez le secret dans la configuration privée de la tâche et bloquez cette route sur le proxy public. Le code HTTP 204 confirme l’exécution de la tâche. Le relevé administrateur distingue l’acceptation, l’acheminement et les alertes.
 
 Référence : [réglages Supabase Auth](https://supabase.com/docs/guides/auth/general-configuration).
 

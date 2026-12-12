@@ -1,0 +1,489 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { join, resolve } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { stringToBase64URL } from "@supabase/ssr";
+import { chromium } from "playwright-core";
+import { avecBaseJetable, avecConnexionJetable, avecTlsJetable } from "./base-jetable.mjs";
+
+const root = resolve(import.meta.dirname, "../..");
+const previous = "support@example.test";
+const updated = "nouveau-support@example.test";
+const password = "Mot-de-passe-fictif-uniquement";
+const monitorSecret = "secret-de-surveillance-fictif-uniquement";
+const loadTest = process.argv[2] === "--charge";
+const production = loadTest && process.argv.includes("--production");
+const screenLoad = loadTest && process.argv.includes("--ecran");
+const screenWitness = loadTest && process.argv.includes("--ecran-temoin");
+const witnessListOnly = screenWitness && process.argv.includes("--liste");
+const warmHttpTransport = process.argv.includes("--connexions-http-pretes");
+if (process.argv.includes("--liste") && !screenWitness) {
+  throw new Error("L’option --liste s’utilise avec --charge --ecran-temoin.");
+}
+if (warmHttpTransport && !witnessListOnly) {
+  throw new Error("L’option --connexions-http-pretes exige le diagnostic ciblé --liste.");
+}
+const people = 20;
+const requests = 10_000;
+const samples = 5;
+const users = loadTest ? Array.from({ length: people }, (_, i) => ({
+  id: randomUUID(), email: `agent-${i}@example.test`, role: "collaborator", state: "active",
+})) : [
+  { id: randomUUID(), email: "admin@example.test", role: "admin", state: "active" },
+  { id: randomUUID(), email: "agent@example.test", role: "collaborator", state: "active" },
+  { id: randomUUID(), email: "inactif@example.test", role: "collaborator", state: "disabled" },
+];
+
+async function fillDeposit(page, subject, description) {
+  for (const [label, value] of [
+    ["Nom", "Visiteur fictif"], ["Adresse email", "visiteur@example.test"], ["Téléphone", "0100000000"],
+    ["Objet", subject], ["Description", description],
+  ]) await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByLabel("Catégorie", { exact: true }).selectOption("informations");
+}
+
+function fakeAuth() {
+  const tokens = new Map(users.map((user) => {
+    const claims = { sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600, role: "authenticated" };
+    const pack = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return [`${pack({ alg: "HS256" })}.${pack(claims)}.ZmljdGlm`, { id: user.id, email: user.email, role: "authenticated" }];
+  }));
+  const session = (token, user) => ({ access_token: token, refresh_token: "fictif",
+    expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: "bearer", user });
+  const server = createServer(async (req, res) => {
+    let result;
+    if (req.url === "/auth/v1/token?grant_type=password") {
+      let payload = "";
+      for await (const chunk of req) payload += chunk;
+      const { email, password: supplied } = JSON.parse(payload);
+      const found = [...tokens].find(([, user]) => supplied === password && user.email === email);
+      if (found) result = session(...found);
+    } else if (req.url === "/auth/v1/user") {
+      result = tokens.get(req.headers.authorization?.replace(/^Bearer /, ""));
+    }
+    res.writeHead(result ? 200 : 401, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(result ?? { message: "Accès fictif refusé" }));
+  });
+  const cookies = [...tokens].map(([token, user]) => `nova-session=base64-${stringToBase64URL(JSON.stringify(session(token, user)))}`);
+  return { server, cookies };
+}
+
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+
+async function application(dbUrl, authPort, run) {
+  const parent = join(root, ".next");
+  await mkdir(parent, { recursive: true });
+  const copy = await mkdtemp(join(parent, "nova-support-"));
+  for (const name of ["src", "package.json", "package-lock.json", "tsconfig.json"]) {
+    await cp(join(root, name), join(copy, name), { recursive: true });
+  }
+  await symlink(join(root, "node_modules"), join(copy, "node_modules"), "junction");
+  const config = await readFile(join(root, "next.config.ts"), "utf8");
+  await writeFile(join(copy, "next.config.ts"), config.replace("turbopack: {", `turbopack: { root: ${JSON.stringify(root)},`));
+  const noticePath = join(copy, "notice-fictive.json");
+  const receiptPath = join(copy, "recu-fictif.json");
+  await writeFile(noticePath, "\uFEFF" + JSON.stringify({
+    approved: true, controller: "Organisme fictif", controllerContact: "Coordonnées de recette",
+    rightsEmail: "droits@example.test", legalBasis: "Base fictive pour l’essai", recipients: "Équipe fictive",
+    transfers: "Circuit de test local", retention: "Durée fictive", rights: "Exercice fictif des droits",
+    privateValue: "valeur confidentielle de recette",
+  }));
+  const probe = createServer();
+  const port = await listen(probe);
+  await new Promise((done) => probe.close(done));
+  const origin = `http://127.0.0.1:${port}`;
+  function connection(user) {
+    const url = new URL(dbUrl);
+    url.username = user;
+    return url.href;
+  }
+  const env = Object.fromEntries(Object.entries(process.env)
+    .filter(([name]) => !/^(?:NOVA_|NEXT_|NODE_ENV|NODE_OPTIONS)/i.test(name)));
+  const nextCli = "node_modules/next/dist/bin/next";
+  const options = { cwd: copy, windowsHide: true, env: { ...env, NEXT_TELEMETRY_DISABLED: "1",
+      NOVA_DEPOSIT_DATABASE_URL: connection("recette_deposit"),
+      NOVA_INTERNAL_DATABASE_URL: connection("recette_internal"),
+      NOVA_AUTH_URL: `http://127.0.0.1:${authPort}`,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle-fictive",
+      NOVA_PRIVACY_NOTICE_FILE: noticePath,
+      NOVA_DEPOSIT_TRUST_PROXY: loadTest ? "1" : "0",
+      NOVA_DEPOSIT_IP_SECRET: "secret-de-depot-fictif-uniquement",
+      NOVA_MONITOR_DATABASE_URL: connection("recette_monitor"),
+      NOVA_MONITOR_SECRET: monitorSecret, NOVA_MONITOR_BACKUP_RECEIPT: receiptPath,
+      NOVA_EMAIL_ENABLED: "0", NOVA_AUTH_EMAIL_ENABLED: "0" },
+  };
+  if (production) {
+    const build = spawnSync(process.execPath, [nextCli, "build"], { ...options, stdio: "inherit", timeout: 180_000 });
+    if (build.status !== 0) throw build.error ?? new Error("Compilation Next.js de recette en échec.");
+  }
+  const server = spawn(process.execPath, [nextCli, production ? "start" : "dev", "--hostname", "127.0.0.1", "--port", String(port)], options);
+  server.stdout.pipe(process.stdout);
+  server.stderr.pipe(process.stderr);
+  try {
+    for (let tries = 0; ; tries++) {
+      if (server.exitCode !== null || tries === 60) throw new Error("Next.js de recette indisponible.");
+      const response = await fetch(origin, { signal: AbortSignal.timeout(2500) }).catch(() => null);
+      if (response?.ok && (await response.text()).includes(previous)) break;
+      await pause(500);
+    }
+    await run(origin, receiptPath);
+  } finally {
+    if (server.pid && server.exitCode === null) {
+      const exited = once(server, "exit");
+      if (process.platform === "win32") {
+        const stopped = spawnSync("taskkill.exe", ["/PID", String(server.pid), "/T", "/F"], { windowsHide: true });
+        if (stopped.status !== 0) {
+          server.kill();
+          throw new Error("Arrêt du serveur de recette non confirmé. Libérez ses processus avant une nouvelle mesure.",
+            { cause: stopped.error });
+        }
+      } else {
+        server.kill();
+      }
+      await exited;
+    }
+  }
+}
+
+async function exerciseProbe(origin, receiptPath) {
+  const endpoint = origin + "/api/exploitation/sante";
+  const headers = { Authorization: `Bearer ${monitorSecret}` };
+  const read = () => fetch(endpoint, { headers, signal: AbortSignal.timeout(15000) });
+  const pointAt = new Date(Date.now() - 3_600_000).toISOString();
+  const successfulBackup = () => writeFile(receiptPath, JSON.stringify({ pointAt, verifiedAt: new Date().toISOString() }));
+  await successfulBackup();
+  assert.equal((await fetch(endpoint, { signal: AbortSignal.timeout(15000) })).status, 404);
+  const normal = await read();
+  assert.equal(normal.status, 200);
+  assert.equal(normal.headers.get("cache-control"), "no-store");
+  await writeFile(receiptPath + ".failure", JSON.stringify({ failedAt: new Date().toISOString() }));
+  const failure = await read();
+  assert.equal(failure.status, 503);
+  assert.deepEqual(await failure.json(), { file: "ok", sauvegarde: { état: "echec", point: pointAt } });
+  await successfulBackup();
+  assert.equal((await read()).status, 200);
+  await rm(receiptPath + ".failure");
+  console.log("4.6 : la sonde HTTP refuse sans secret et suit un échec puis un rétablissement de sauvegarde sur base fictive.");
+}
+
+async function time(action) {
+  const start = performance.now();
+  const failure = await action().catch((error) =>
+    error.name === "TimeoutError" ? "délai dépassé" : "parcours interrompu");
+  return failure ?? performance.now() - start;
+}
+
+async function measure(clients, action, targetMs, prepare = async () => {}) {
+  const groups = await Promise.all(clients.map(async (client, index) => {
+    const elapsed = [];
+    for (let i = 0; i < samples; i++) {
+      try {
+        await prepare(client);
+      } catch {
+        elapsed.push("préparation incomplète");
+        continue;
+      }
+      elapsed.push(await time(() => action(client, index)));
+    }
+    return elapsed;
+  }));
+  return summarize(groups.flat(), targetMs);
+}
+
+function summarize(attempts, targetMs) {
+  const values = attempts.filter((ms) => typeof ms === "number").sort((a, b) => a - b);
+  const failures = Object.create(null);
+  for (const attempt of attempts) {
+    if (typeof attempt === "string") failures[attempt] = (failures[attempt] ?? 0) + 1;
+  }
+  const p95 = values[Math.ceil(attempts.length * 0.95) - 1];
+  return { opérations: attempts.length, réussies: values.length, p95Ms: p95 === undefined ? null : Math.round(p95), cibleMs: targetMs,
+    sousLaCible: values.filter((ms) => ms < targetMs).length, échecs: failures };
+}
+
+const reference = "NS-" + "1".padStart(32, "0");
+const detail = `/interne/demandes/${reference}`;
+const reads = [
+  ["liste", "/interne/demandes", 'href="/interne/demandes/NS-'],
+  ["recherche", `/interne/demandes?q=${reference}`, `href="${detail}?`],
+  ["détail", detail, "Requête fictive 1"],
+];
+
+async function readHttp(origin, path, marker, cookie) {
+  const response = await fetch(origin + path, { headers: { cookie }, redirect: "manual", signal: AbortSignal.timeout(12000) });
+  const content = await response.text();
+  if (response.status !== 200) return `HTTP ${response.status}`;
+  if (!content.includes(marker)) return content.includes("NEXT_REDIRECT") ? "redirection dans la page" : "contenu attendu absent";
+}
+
+async function measureWitness(readScreen, otherCookies, origin, path, marker) {
+  const screen = [];
+  const background = [];
+  const rounds = [];
+  if (warmHttpTransport) {
+    // Ouvrir les connexions HTTP sans authentification ni lecture de demandes.
+    await Promise.all(otherCookies.map(async () => {
+      const response = await fetch(origin + "/favicon.ico", { signal: AbortSignal.timeout(12000) });
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+    }));
+  }
+  for (let i = 0; i < samples; i++) {
+    const [main, ...others] = await Promise.all([
+      time(readScreen),
+      ...otherCookies.map((cookie) => time(() => readHttp(origin, path, marker, cookie))),
+    ]);
+    screen.push(main);
+    background.push(...others);
+    rounds.push({ écranMs: typeof main === "number" ? Math.round(main) : null,
+      HTTP: summarize(others, 2000) });
+  }
+  return { écran: summarize(screen, 2000), HTTP: summarize(background, 2000),
+    connexionsHTTPPréparées: warmHttpTransport, passages: rounds };
+}
+
+async function reportLoad(db, measures, measurement) {
+  const { rows: [proof] } = await db.query("SELECT count(*)::int AS envois FROM nova.confirmation_attempts");
+  assert.equal(proof.envois, 0);
+  console.log(JSON.stringify({ environnement: {
+    next: production ? "production locale" : "développement local", auth: "fictif",
+    base: production ? "PGlite jetable derrière un relais TLS local" : "PGlite TCP jetable", mesure: measurement,
+  },
+    demandesInitiales: requests, sessions: people, mesures: measures, envoisDéclenchés: 0 }, null, 2));
+}
+
+async function measureScreen(origin, cookies, db) {
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    const renderedCookies = screenWitness ? cookies.slice(0, 1) : cookies;
+    const pages = await Promise.all(renderedCookies.map(async (cookie, index) => {
+      const context = await browser.newContext({ extraHTTPHeaders: { "X-Real-IP": `192.0.2.${index + 1}` } });
+      await context.addCookies([{ name: "nova-session", value: cookie.slice("nova-session=".length), url: origin }]);
+      const page = await context.newPage();
+      page.setDefaultTimeout(12000);
+      page.setDefaultNavigationTimeout(12000);
+      return page;
+    }));
+    const list = (page) => page.getByRole("table").getByRole("link", { name: reference, exact: true });
+    const requestTitle = (page) => page.getByRole("heading", { name: "Requête fictive 1", exact: true });
+    async function read(page, path, visible) {
+      const response = await page.goto(origin + path, { waitUntil: "commit" });
+      if (response?.status() !== 200 || new URL(page.url()).pathname !== new URL(origin + path).pathname) {
+        return "navigation inattendue";
+      }
+      await visible(page).waitFor();
+    }
+    const measures = {};
+    const selected = witnessListOnly ? reads.slice(0, 1) : reads;
+    for (const [label, path, marker] of selected) {
+      const visible = label === "détail" ? requestTitle : list;
+      assert.equal(await read(pages[0], path, visible), undefined);
+      measures[label] = screenWitness
+        ? await measureWitness(() => read(pages[0], path, visible), cookies.slice(1), origin, path, marker)
+        : await measure(pages, (page) => read(page, path, visible), 2000);
+    }
+    if (screenWitness) return await reportLoad(db, measures, "un écran Edge et dix-neuf lectures HTTP sans rendu");
+    const kept = new Set();
+    measures.dépôt = await measure(pages, async (page) => {
+      await page.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+      await page.getByRole("heading", { name: "Votre demande est enregistrée", exact: true }).waitFor();
+      const reference = await page.getByText(/^NS-[A-F0-9]{32}$/, { exact: true }).textContent();
+      assert.ok(reference);
+      kept.add(reference);
+    }, 3000, async (page) => {
+      await page.goto(origin, { waitUntil: "domcontentloaded" });
+      await fillDeposit(page, "Dépôt de charge écran", "Données fictives");
+    });
+    assert.equal(kept.size, measures.dépôt.réussies);
+    await reportLoad(db, measures, "contenu visible dans Edge");
+  } finally {
+    await browser.close();
+  }
+}
+
+async function measureLoad(origin, cookies, db) {
+  const kept = new Set();
+  // Le démarrage et la compilation à froid restent hors du relevé de charge.
+  for (const [, path, marker] of reads) assert.equal(await readHttp(origin, path, marker, cookies[0]), undefined, `Parcours de démarrage incomplet : ${path}`);
+  const measures = {};
+  for (const [label, path, marker] of reads) {
+    measures[label] = await measure(cookies, (cookie) => readHttp(origin, path, marker, cookie), 2000);
+  }
+  measures.dépôt = await measure(cookies, async (_, index) => {
+    const r = await fetch(origin + "/api/demandes", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Real-IP": `192.0.2.${index + 1}` },
+      body: JSON.stringify({ key: randomUUID(), values: {
+        name: "Visiteur fictif", email: "charge@example.test", phone: "0100000000", category: "informations",
+        subject: "Dépôt de charge", description: "Données fictives",
+      } }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r.status !== 200) {
+      await r.arrayBuffer();
+      return `HTTP ${r.status}`;
+    }
+    const result = await r.json();
+    if (result.status !== "ok" || !/^NS-[A-F0-9]{32}$/.test(result.reference)) return "confirmation absente";
+    kept.add(result.reference);
+  }, 3000);
+  assert.equal(kept.size, measures.dépôt.réussies);
+  await reportLoad(db, measures, "réponses HTTP complètes");
+}
+
+await avecBaseJetable(async (db) => {
+  for (const user of users) {
+    await db.query("INSERT INTO auth.users(id, email) VALUES ($1, $2)", [user.id, user.email]);
+    await db.query("INSERT INTO nova.profiles(auth_user_id, role, state) VALUES ($1, $2, $3)", [user.id, user.role, user.state]);
+  }
+  if (loadTest) await db.query(`
+    INSERT INTO nova.requests(reference, submission_key, category_id, name, email, phone, subject, description, created_at)
+    SELECT 'NS-' || lpad(to_hex(n), 32, '0'), gen_random_uuid(), 'informations', 'Visiteur fictif', 'charge@example.test',
+      '0100000000', 'Requête fictive ' || n, 'Contenu fictif', now() - n * interval '1 minute'
+    FROM generate_series(1, $1::integer) n
+  `, [requests]);
+  await db.exec(`
+    CREATE ROLE recette_deposit LOGIN IN ROLE nova_deposit;
+    CREATE ROLE recette_internal LOGIN IN ROLE nova_internal;
+    CREATE ROLE recette_monitor LOGIN IN ROLE nova_operational_reader;
+  `);
+  const { server: auth, cookies } = fakeAuth();
+  const authPort = await listen(auth);
+  try {
+    const connect = production ? avecTlsJetable : avecConnexionJetable;
+    await connect(db, (dbUrl) => application(dbUrl, authPort, async (origin, receiptPath) => {
+      if (loadTest) return (screenLoad || screenWitness ? measureScreen : measureLoad)(origin, cookies, db);
+      await exerciseProbe(origin, receiptPath);
+      const browser = await chromium.launch({ channel: "msedge", headless: true });
+      try {
+        const adminContext = await browser.newContext();
+        const admin = await adminContext.newPage();
+        const agent = await browser.newPage();
+        const publicPage = await browser.newPage();
+        await publicPage.goto(origin);
+        const support = (page, email) => page.getByRole("link", { name: email, exact: true }).first().waitFor();
+        const connect = async (page, user) => {
+          await page.goto(origin + "/connexion");
+          await page.getByLabel("Adresse email", { exact: true }).fill(user.email);
+          await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+          await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+        };
+        const visitor = await browser.newPage({ viewport: { width: 360, height: 800 } });
+        await visitor.goto(origin + "/interne/parametres");
+        await visitor.waitForURL("**/connexion?session=requise");
+        await connect(visitor, users[2]);
+        await visitor.getByRole("alert").filter({ hasText: "Votre compte est désactivé" }).waitFor();
+        await visitor.goto(origin);
+        await visitor.waitForFunction(() => {
+          const button = document.querySelector("form button[type=submit]");
+          return button && !button.disabled;
+        });
+        const details = visitor.locator("summary").filter({ hasText: "En savoir plus sur vos données" });
+        await details.press("Enter");
+        await visitor.getByText("Base juridique", { exact: true }).waitFor();
+        assert.equal(await visitor.getByRole("link", { name: "droits@example.test", exact: true }).getAttribute("href"), "mailto:droits@example.test");
+        assert.doesNotMatch(await visitor.content(), /valeur confidentielle de recette/);
+        await Promise.all([connect(admin, users[0]), connect(agent, users[1])]);
+        await Promise.all([admin.waitForURL("**/interne/demandes"), agent.waitForURL("**/interne/demandes")]);
+        await admin.getByRole("link", { name: "Paramètres", exact: true }).click();
+        const stale = await adminContext.newPage();
+        await stale.goto(origin + "/interne/parametres");
+        await stale.getByRole("button", { name: "Modifier le contact", exact: true }).click();
+        const staleInput = stale.getByLabel("Adresse email de support", { exact: true });
+        await staleInput.fill("ancien-onglet@example.test");
+        const edit = admin.getByRole("button", { name: "Modifier le contact", exact: true });
+        const input = admin.getByLabel("Adresse email de support", { exact: true });
+        await edit.click();
+        await input.fill(updated);
+        await admin.getByRole("button", { name: "Annuler", exact: true }).click();
+        await support(admin, previous);
+        await edit.click();
+        await input.fill("a@b");
+        await admin.getByRole("button", { name: "Enregistrer", exact: true }).click();
+        await admin.getByRole("alert").filter({ hasText: "Vérifiez la saisie ou choisissez une action autorisée." }).waitFor();
+        assert.equal(await input.inputValue(), "a@b");
+        await input.fill(updated);
+        await admin.getByRole("button", { name: "Enregistrer", exact: true }).click();
+        await support(admin, updated);
+        await stale.getByRole("button", { name: "Enregistrer", exact: true }).click();
+        await stale.getByRole("alert").filter({ hasText: "Cet élément a changé entre-temps." }).waitFor();
+        assert.equal(await staleInput.inputValue(), "ancien-onglet@example.test");
+        await stale.close();
+        await agent.reload();
+        await support(agent, updated);
+        await agent.goto(origin + "/interne/parametres");
+        await agent.getByText("Cette page est réservée aux administrateurs.", { exact: true }).waitFor();
+        assert.equal(await agent.getByRole("button", { name: "Modifier le contact" }).count(), 0);
+
+        await fillDeposit(publicPage, "Recette du changement de support", "Demande fictive");
+        await publicPage.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+        await publicPage.getByRole("heading", { name: "Votre demande est enregistrée", exact: true }).waitFor();
+        await support(publicPage, updated);
+        for (const path of ["/", "/connexion"]) {
+          await publicPage.goto(origin + path);
+          await support(publicPage, updated);
+        }
+        await publicPage.goto(origin);
+        const quota = await publicPage.evaluate(async () => {
+          const values = {
+            name: "Visiteur fictif", email: "quota@example.test", phone: "0100000000",
+            category: "informations", subject: "Recette seuil", description: "Données fictives",
+          };
+          const send = async (key) => {
+            const response = await fetch("/api/demandes", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ key, values }),
+            });
+            return { code: response.status, ...(await response.json()) };
+          };
+          const key = crypto.randomUUID();
+          const first = await send(key);
+          const others = [];
+          for (let i = 0; i < 3; i++) others.push(await send(crypto.randomUUID()));
+          return { first, others, refused: await send(crypto.randomUUID()), repeated: await send(key) };
+        });
+        assert.equal(quota.first.code, 200);
+        assert.ok(quota.others.every(({ code }) => code === 200));
+        assert.equal(quota.refused.code, 429);
+        assert.ok(quota.refused.retryAfter > 0 && quota.refused.retryAfter <= 600);
+        assert.equal(quota.repeated.reference, quota.first.reference);
+        await fillDeposit(publicPage, "Dépôt bloqué par le quota", "Saisie conservée");
+        await publicPage.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+        await publicPage.getByText(/Trop de tentatives rapprochées\. Réessayez dans \d+ secondes\./).waitFor();
+        assert.equal(await publicPage.getByLabel("Description", { exact: true }).inputValue(), "Saisie conservée");
+
+        await agent.goto(origin + "/interne/demandes");
+        const search = agent.getByRole("searchbox", { name: "Référence, objet ou nom", exact: true });
+        const submitSearch = agent.getByRole("button", { name: "Rechercher", exact: true });
+        await search.fill(quota.first.reference.toLowerCase());
+        await submitSearch.click();
+        await agent.getByRole("table").getByRole("link", { name: quota.first.reference, exact: true }).click();
+        await agent.waitForURL((url) => url.pathname === `/interne/demandes/${quota.first.reference}`);
+        await agent.getByText("Données fictives", { exact: true }).waitFor();
+        await agent.goto(origin + "/interne/demandes");
+        await search.fill("Aucune correspondance de recette");
+        await submitSearch.click();
+        await agent.getByText("Aucune demande ne correspond aux critères.", { exact: true }).waitFor();
+        const categories = agent.getByRole("combobox", { name: "Catégorie", exact: true });
+        assert.ok(await categories.isEnabled());
+        assert.equal(await categories.locator('option[value="informations"]').count(), 1);
+        console.log("4.5 : recherche par référence en minuscules, détail exact et état sans résultat avec catégories disponibles.");
+
+        await db.query("UPDATE nova.profiles SET state = 'disabled' WHERE auth_user_id = $1", [users[1].id]);
+        await agent.goto(origin + "/interne/demandes");
+        await agent.getByText("Votre compte est désactivé. Contactez le support.", { exact: true }).waitFor();
+        assert.equal(await agent.getByRole("table").count(), 0);
+        const { rows: [proof] } = await db.query("SELECT count(*)::int AS envois FROM nova.confirmation_attempts");
+        assert.equal(proof.envois, 0);
+        console.log("3.5 : propagation du contact. 4.2 : quatre profils et retrait d’accès. 4.3 : sixième dépôt bloqué et référence conservée. 4.8 : notice au clavier. Edge, base fictive, aucun email.");
+      } finally { await browser.close(); }
+    }));
+  } finally { auth.close(); }
+});

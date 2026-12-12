@@ -1,5 +1,6 @@
 import { readValues, submissionKeyPattern, validate, type SubmissionResult } from "@/lib/deposit/fields";
 import { depositNetworkKey, saveDeposit } from "@/lib/deposit/store";
+import { diagnostic } from "@/lib/diagnostics";
 
 function respond(result: SubmissionResult, status: number) {
   return Response.json(result, { status, headers: { "Cache-Control": "no-store" } });
@@ -38,12 +39,12 @@ export async function POST(request: Request) {
       case "limited": return respond(result, 429);
       case "conflict": return respond(result, 409);
       case "failed":
-        console.error("La base a refusé le dépôt.");
+        diagnostic("depot.echec", "error");
         return respond(result, 503);
       default: return respond({ status: "unavailable" }, 503);
     }
   } catch {
-    console.error("Le serveur n’a pas pu terminer le dépôt.");
+    diagnostic("depot.echec", "error");
     return respond({ status: "unavailable" }, 503);
   }
 }

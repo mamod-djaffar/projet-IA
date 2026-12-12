@@ -2,7 +2,7 @@
 title: 'Se connecter et consulter les demandes'
 type: 'feature'
 created: '2026-12-04'
-status: 'in-review'
+status: 'done'
 context: ['_bmad-output/planning-artifacts/epics.md']
 ---
 

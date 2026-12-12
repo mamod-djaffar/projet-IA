@@ -16,6 +16,7 @@ export default function InternalFrame({ children, admin = false, current = "requ
           <a href={listHref(false)} aria-current={current === "requests" ? "page" : undefined}>Demandes</a>
           {admin && <>
             <a href="/interne/utilisateurs" aria-current={current === "team" ? "page" : undefined}>Utilisateurs</a>
+            <a href="/interne/parametres" aria-current={current === "settings" ? "page" : undefined}>Paramètres</a>
           </>}
         </nav>
         <form action={logout}><button className="secondary-action" type="submit">Se déconnecter</button></form>

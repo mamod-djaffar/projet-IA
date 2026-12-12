@@ -3,6 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { clientAddress } from "@/lib/database/client-address";
 import { databasePool } from "@/lib/database/pool";
+import { diagnostic } from "@/lib/diagnostics";
 import { pageSize, profileAccess, type ListFilters, type Profile, type RequestStatus, type TreatmentTarget } from "./contracts";
 
 export type RequestSummary = {
@@ -33,12 +34,17 @@ export type ConfirmationAttempt = {
 type ConfirmationAlert = { reason: "uncertain" | "failed" | "expired"; createdAt: Date };
 
 export async function asInternalUser<T>(userId: string | null, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
-  const client = await databasePool("internal").connect();
+  const client = await databasePool("internal").connect().catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : "";
+    diagnostic(message === "timeout exceeded when trying to connect" ? "sql.connexion.file.expiree" :
+      message === "Connection terminated due to connection timeout" ? "sql.connexion.ouverture.expiree" :
+      "sql.connexion.echec", "error");
+    throw error;
+  });
   let releaseError: Error | undefined;
   try {
     await client.query(mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN ISOLATION LEVEL READ COMMITTED");
-    await client.query("SET LOCAL ROLE nova_internal");
-    await client.query("SELECT set_config('nova.user_id', coalesce($1::uuid::text, ''), true)", [userId]);
+    await client.query("SELECT set_config('role', 'nova_internal', true), set_config('nova.user_id', coalesce($1::uuid::text, ''), true)", [userId]);
     const result = await operation(client);
     await client.query("COMMIT");
     return result;
@@ -60,22 +66,18 @@ export function readInternalProfile(userId: string) {
   return asInternalUser(userId, "read", (client) => readProfile(client, userId));
 }
 
-export function readSessionAccess(userId: string) {
-  return asInternalUser(userId, "read", async (client) => {
-    const { rows } = await client.query<{ state: Profile["state"]; reconnect_after: Date | null }>(
-      "SELECT state, reconnect_after FROM nova.profiles WHERE auth_user_id = $1", [userId],
-    );
-    return rows[0];
-  });
+export async function readSessionProfile(client: PoolClient, userId: string) {
+  const { rows } = await client.query<Profile & { reconnect_after: Date | null }>(
+    "SELECT role, state, reconnect_after FROM nova.profiles WHERE auth_user_id = $1", [userId],
+  );
+  return rows[0];
 }
 
-export function checkReconnectedSession(userId: string, sessionId: string) {
-  return asInternalUser(userId, "read", async (client) => {
-    const { rows } = await client.query<{ allowed: boolean }>(
-      "SELECT nova.check_reconnected_session($1) AS allowed", [sessionId],
-    );
-    return rows[0].allowed;
-  });
+export async function checkReconnectedSession(client: PoolClient, sessionId: string) {
+  const { rows } = await client.query<{ allowed: boolean }>(
+    "SELECT nova.check_reconnected_session($1) AS allowed", [sessionId],
+  );
+  return rows[0].allowed;
 }
 
 export function requestSearch(todo: boolean, filters?: ListFilters) {
@@ -94,30 +96,56 @@ export function requestSearch(todo: boolean, filters?: ListFilters) {
 }
 
 export function readRequests(userId: string, requestedPage: number, todo: boolean, filters?: ListFilters) {
-  return asInternalUser(userId, "read", async (client) => {
-    const profile = await readProfile(client, userId);
-    const access = profileAccess(profile);
-    if (access !== "allowed") return { access } as const;
+  return asInternalUser(userId, "read", async (client) =>
+    readRequestsForProfile(client, await readProfile(client, userId), requestedPage, todo, filters));
+}
 
-    if (filters?.dateError) {
-      const { rows: categories } = await client.query<{ id: string; name: string }>("SELECT id, name FROM nova.categories ORDER BY name, id");
-      return { access, role: profile.role, rows: [], page: 1, pageCount: 1, total: 0, categories } as const;
-    }
-    const { where, values } = requestSearch(todo, filters);
-    const { rows: [{ total }] } = await client.query<{ total: number }>(
-      `SELECT count(r.reference)::int AS total FROM nova.requests AS r ${where}`, values,
-    );
-    const pageCount = Math.max(1, Math.ceil(total / pageSize));
-    const page = Math.min(requestedPage, pageCount);
-    const { rows } = await client.query<RequestSummary>(`
-      SELECT r.reference, r.subject, r.name, c.name AS category, r.status, r.created_at AS "receivedAt"
-      FROM nova.requests AS r JOIN nova.categories AS c ON c.id = r.category_id
-      ${where}
-      ORDER BY r.created_at DESC, r.reference DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-    [...values, pageSize, (page - 1) * pageSize]);
+export async function readRequestsForProfile(client: PoolClient, profile: Profile | undefined,
+  requestedPage: number, todo: boolean, filters?: ListFilters) {
+  if (!profile) return { access: "forbidden" } as const;
+  const access = profileAccess(profile);
+  if (access !== "allowed") return { access } as const;
+
+  if (filters?.dateError) {
     const { rows: categories } = await client.query<{ id: string; name: string }>("SELECT id, name FROM nova.categories ORDER BY name, id");
-    return { access, role: profile.role, rows, page, pageCount, total, categories } as const;
-  });
+    return { access, role: profile.role, rows: [], page: 1, pageCount: 1, total: 0, categories } as const;
+  }
+  const { where, values } = requestSearch(todo, filters);
+  const size = `$${values.length + 1}::int`;
+  const requested = `$${values.length + 2}::bigint`;
+  // Une recherche de texte peut parcourir toutes les demandes. Réutiliser ses
+  // correspondances pour le total et la page, tout en gardant l'index de tri sans texte.
+  const matching = filters?.text ? `matching AS MATERIALIZED (
+    SELECT r.reference, r.subject, r.name, r.category_id, r.status, r.created_at
+    FROM nova.requests AS r ${where}
+  ),` : "";
+  const requests = matching ? "matching" : "nova.requests";
+  const criteria = matching ? "" : where;
+  const { rows: [result] } = await client.query<{
+    total: number; page: number; pageCount: number;
+    categories: { id: string; name: string }[];
+    rows: (Omit<RequestSummary, "receivedAt"> & { receivedAt: string })[];
+  }>(`
+    WITH ${matching} totals AS (
+      SELECT count(*)::int AS total FROM ${requests} AS r ${criteria}
+    ), pages AS (
+      SELECT total, greatest(1, (total + ${size} - 1) / ${size}) AS "pageCount" FROM totals
+    ), bounds AS (
+      SELECT total, "pageCount", least(${requested}, "pageCount")::int AS page FROM pages
+    ), items AS (
+      SELECT r.reference, r.subject, r.name, c.name AS category, r.status, r.created_at AS "receivedAt"
+      FROM ${requests} AS r JOIN nova.categories AS c ON c.id = r.category_id
+      ${criteria}
+      ORDER BY r.created_at DESC, r.reference DESC
+      LIMIT ${size} OFFSET (SELECT (page - 1) * ${size} FROM bounds)
+    )
+    SELECT bounds.*,
+      coalesce((SELECT json_agg(items ORDER BY "receivedAt" DESC, reference DESC) FROM items), '[]'::json) AS rows,
+      coalesce((SELECT json_agg(c ORDER BY c.name, c.id) FROM (SELECT id, name FROM nova.categories) AS c), '[]'::json) AS categories
+    FROM bounds`, [...values, pageSize, requestedPage]);
+  const { total, page, pageCount, categories } = result;
+  const rows = result.rows.map((row) => ({ ...row, receivedAt: new Date(row.receivedAt) }));
+  return { access, role: profile.role, rows, page, pageCount, total, categories } as const;
 }
 
 export function readRequestDetail(userId: string, reference: string) {

@@ -13,4 +13,6 @@ Le 10 décembre, les six scénarios de connexion, liste, détail et traitement o
 
 Un essai local distinct a désactivé le collaborateur fictif alors que sa session et le détail étaient ouverts. L’écran de refus est apparu à l’enregistrement puis à la réouverture directe du détail. Le statut, la version et le nombre d’événements en base sont restés identiques.
 
-Il reste à vérifier le retrait du rôle administrateur pendant une session, la route réservée à l’administrateur et l’absence d’accès public aux services privés sur l’hébergement de recette en UE.
+Le lot d’administration a ajouté la recette en lecture seule `-Administration`. Elle passe dans Edge sur base jetable pour l’accès direct aux deux pages réservées, le refus du collaborateur, le retour aux demandes et les accès de l’administrateur. Une recette locale distincte a vérifié qu’un retrait du rôle ferme les paramètres lors de l’actualisation d’une session existante. Une réactivation exige une nouvelle connexion.
+
+Mamod a confirmé la réussite des deux tests du lanceur `-Administration` contre Supabase. Il reste à vérifier l’absence d’accès public aux services privés sur l’hébergement retenu selon AD-7.

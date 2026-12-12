@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { readPublicSettings } from "@/lib/deposit/store";
+import { readPrivacyNotice } from "@/lib/deposit/privacy-notice";
+import { diagnostic } from "@/lib/diagnostics";
 import DepositForm from "./deposit-form";
+import DepositPrivacyNotice from "./privacy-notice";
 
 async function getSettings() {
   try {
@@ -14,8 +17,16 @@ async function getSettings() {
 
 async function PublicDeposit() {
   await connection();
-  const settings = await getSettings();
-  if (settings?.categories.length) return <DepositForm {...settings} />;
+  const [settings, notice] = await Promise.all([
+    getSettings(),
+    readPrivacyNotice().catch(() => {
+      diagnostic("confidentialite.notice.indisponible", "error");
+      return null;
+    }),
+  ]);
+  if (settings?.categories.length) {
+    return <DepositForm {...settings} privacy={<DepositPrivacyNotice notice={notice} supportEmail={settings.supportEmail} />} />;
+  }
 
   return (
     <div className="panel" role="status">

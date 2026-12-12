@@ -28,12 +28,12 @@ function FieldRow({
 }
 
 export default function DepositForm({
-  categories: initialCategories, supportEmail,
-}: { categories: Category[]; supportEmail: string }) {
+  categories: initialCategories, supportEmail, privacy,
+}: { categories: Category[]; supportEmail: string; privacy: ReactNode }) {
   const [values, setValues] = useState<Values>(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [confirmation, setConfirmation] = useState<{ reference: string; key: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ reference: string; key: string; supportEmail?: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [categories, setCategories] = useState(initialCategories);
   const [categoryRefresh, setCategoryRefresh] = useState<"idle" | "loading" | "unavailable" | "empty">("idle");
@@ -45,6 +45,7 @@ export default function DepositForm({
   const dirty = !confirmation && fieldOrder.some((field) => values[field] !== "");
   const invalidFields = fieldOrder.filter((field) => errors[field]);
   const retrySame = notice?.kind === "uncertain";
+  const contact = confirmation?.supportEmail ?? supportEmail;
 
   useEffect(() => {
     if (!dirty) return;
@@ -115,7 +116,7 @@ export default function DepositForm({
           if (!response.ok || typeof result.reference !== "string" || !result.reference.trim()) {
             setNotice({ kind: "uncertain", message: "" });
           } else {
-            setConfirmation({ reference: result.reference, key: submitted.key });
+            setConfirmation({ reference: result.reference, key: submitted.key, supportEmail: result.supportEmail });
           }
           break;
         case "invalid":
@@ -234,17 +235,13 @@ export default function DepositForm({
                 </button>
               )}
             </div>
-            <details className="privacy">
-              <summary>Vos données personnelles</summary>
-              <p>Les informations saisies servent à enregistrer et traiter votre demande et à vous communiquer sa référence.</p>
-              <p>Pour toute question sur vos données, contactez Nova Services à <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</p>
-            </details>
+            {privacy}
           </form>
           <span className="sr-only" role="status">{pending ? "Enregistrement en cours." : ""}</span>
           <noscript><p>Activez JavaScript pour remplir et envoyer ce formulaire.</p></noscript>
         </>
       )}
-      <footer className="support">Besoin d’aide ? <a href={`mailto:${supportEmail}`}>{supportEmail}</a></footer>
+      <footer className="support">Besoin d’aide ? <a href={`mailto:${contact}`}>{contact}</a></footer>
     </>
   );
 }

@@ -31,6 +31,8 @@ L’exercice utilise la même base en mémoire que les recettes de charge et de 
 
 Après autorisation simulée, l’exercice masque un contenu fictif sensible, corrige un téléphone, vérifie la copie et supprime un autre dossier arrivé à l’échéance fictive. Pour cet essai seulement, l’échéance reprend le scénario provisoire du PRD de douze mois après le dernier passage à Traitée. La trace conserve l’opération, la référence, l’heure et le résultat. Elle ne contient pas le contenu masqué, les coordonnées, le jeton du dépôt ni la preuve d’identité fictive.
 
+Le 11 décembre, deux dossiers fictifs supplémentaires ont vérifié le calcul. Un dossier rouvert reste hors de la liste à purger même lorsque son ancien traitement date de plus de douze mois. Un dossier traité à nouveau repart de sa date de clôture récente. Ces deux dossiers ont été conservés à la fin de l’exercice.
+
 ```powershell
 $env:NOVA_RECETTE_PGLITE_MODULES = Join-Path $env:TEMP 'nova-recette-1314-sql/node_modules'
 node tests/recette/48-exercice-droits.mjs

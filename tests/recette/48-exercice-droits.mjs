@@ -21,16 +21,23 @@ await avecBaseJetable(async (db) => {
   const cle = randomUUID();
   const référence = await déposer(cle, "Exercice des droits", marqueur);
   const àSupprimer = await déposer(randomUUID(), "Dossier fictif à échéance", "Données fictives");
+  const rouvert = await déposer(randomUUID(), "Dossier fictif rouvert", "Données fictives");
+  const refermé = await déposer(randomUUID(), "Dossier fictif traité à nouveau", "Données fictives");
   await db.query("SELECT set_config('nova.user_id', $1::text, false)", [collaborateur]);
-  const { rows: [{ traitement }] } = await db.query(`
+  async function traiter(reference, state) {
+    const { rows: [{ traitement }] } = await db.query(`
     SELECT nova.record_treatment($1, (SELECT version FROM nova.requests WHERE reference = $1),
-      'Traitée', 'Traitement fictif terminé') AS traitement
-  `, [àSupprimer]);
-  assert.equal(traitement, "saved");
+      $2, 'Traitement fictif') AS traitement
+    `, [reference, state]);
+    assert.equal(traitement, "saved");
+  }
+  for (const reference of [àSupprimer, rouvert, refermé]) await traiter(reference, "Traitée");
   await db.query(`
     UPDATE nova.request_events SET created_at = now() - interval '13 months'
-    WHERE request_reference = $1 AND new_status = 'Traitée'
-  `, [àSupprimer]);
+    WHERE request_reference = ANY($1::text[]) AND new_status = 'Traitée'
+  `, [[àSupprimer, rouvert, refermé]]);
+  for (const reference of [rouvert, refermé]) await traiter(reference, "En cours");
+  await traiter(refermé, "Traitée");
   const { rows: échéance } = await db.query(`
     SELECT r.reference FROM nova.requests r JOIN nova.request_events e ON e.request_reference = r.reference
     WHERE r.status = 'Traitée' AND e.new_status = 'Traitée'
@@ -109,7 +116,8 @@ await avecBaseJetable(async (db) => {
     await db.query("DELETE FROM nova.request_events WHERE request_reference = $1", [àSupprimer]);
     await db.query("DELETE FROM nova.requests WHERE reference = $1", [àSupprimer]);
   });
-  assert.deepEqual((await db.query("SELECT reference FROM nova.requests")).rows, [{ reference: référence }]);
+  const { rows: surviving } = await db.query("SELECT reference FROM nova.requests");
+  assert.deepEqual(new Set(surviving.map(({ reference }) => reference)), new Set([référence, rouvert, refermé]));
   assert.deepEqual(journal.map((entry) => entry.opération), ["masquage", "rectification", "accès", "suppression"]);
   const trace = JSON.stringify(journal);
   for (const valeur of [marqueur, adresse, identitéContrôlée, corrections.téléphone, cle]) assert.ok(!trace.includes(valeur));

@@ -1,13 +1,16 @@
-param([switch]$Detail, [switch]$Traitement, [switch]$TraitementSeul, [switch]$RechercheSeule, [switch]$TraitementEtRecherche, [switch]$SuiviEmail, [switch]$Accessibilite)
+param([switch]$Detail, [switch]$Traitement, [switch]$TraitementSeul, [switch]$RechercheSeule, [switch]$TraitementEtRecherche, [switch]$SuiviEmail, [switch]$Administration, [switch]$Accessibilite)
 
 $ErrorActionPreference = 'Stop'
 if (($RechercheSeule -or $TraitementEtRecherche) -and ($Detail -or $Traitement -or $TraitementSeul -or ($RechercheSeule -and $TraitementEtRecherche))) {
     throw 'Choisissez un seul mode de recette ciblée.'
 }
-if ($Accessibilite -and ($Detail -or $Traitement -or $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $SuiviEmail)) {
+if ($Administration -and ($Detail -or $Traitement -or $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $SuiviEmail)) {
+    throw 'Administration est une recette en lecture seule et doit être utilisée séparément.'
+}
+if ($Accessibilite -and ($Detail -or $Traitement -or $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $SuiviEmail -or $Administration)) {
     throw 'La recette accessibilite doit etre executee seule.'
 }
-$targeted = $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $Accessibilite
+$targeted = $TraitementSeul -or $RechercheSeule -or $TraitementEtRecherche -or $Administration -or $Accessibilite
 if ($SuiviEmail -and -not ($Traitement -or $TraitementSeul -or $TraitementEtRecherche)) {
     throw 'SuiviEmail nécessite un scénario de traitement et les deux migrations de confirmation.'
 }
@@ -45,6 +48,7 @@ try {
     $startInfo.EnvironmentVariables['NOVA_RECETTE_TRAITEMENT_SEUL'] = if ($TraitementSeul -or $TraitementEtRecherche) { '1' } else { '0' }
     $startInfo.EnvironmentVariables['NOVA_RECETTE_RECHERCHE_SEULE'] = if ($RechercheSeule -or $TraitementEtRecherche) { '1' } else { '0' }
     $startInfo.EnvironmentVariables['NOVA_RECETTE_SUIVI_EMAIL'] = if ($SuiviEmail) { '1' } else { '0' }
+    $startInfo.EnvironmentVariables['NOVA_RECETTE_ADMINISTRATION'] = if ($Administration) { '1' } else { '0' }
     $startInfo.EnvironmentVariables['NOVA_RECETTE_ACCESSIBILITE'] = if ($Accessibilite) { '1' } else { '0' }
     $startInfo.EnvironmentVariables.Remove('DEBUG')
     $startInfo.EnvironmentVariables.Remove('PWDEBUG')
@@ -59,6 +63,7 @@ try {
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_TRAITEMENT_SEUL')
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_RECHERCHE_SEULE')
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_SUIVI_EMAIL')
+    $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_ADMINISTRATION')
     $startInfo.EnvironmentVariables.Remove('NOVA_RECETTE_ACCESSIBILITE')
 }
 exit $status

@@ -66,6 +66,7 @@ await avecBaseJetable(async (db) => {
       const dependances = {
         "server-only": {},
         "@/lib/database/client-address": {},
+        "@/lib/diagnostics": { diagnostic() {} },
         "@/lib/database/pool": { databasePool: (usage) => usage === "internal" ? internes
           : { query: (sql, params) => avecRole(publics, "SET LOCAL ROLE nova_deposit", sql, params) } },
       };
@@ -73,6 +74,15 @@ await avecBaseJetable(async (db) => {
       const interne = loadModule("lib/internal/store", {}, { ...dependances, "./contracts": contrats });
       const reference = "NS-" + "1".padStart(32, "0");
       const filtres = contrats.listQuery({ q: reference }).filters;
+      const { auth_user_id: premierePersonne } = personnes[0];
+      const dernierePage = await interne.readRequests(premierePersonne, Number.MAX_SAFE_INTEGER, false);
+      assert.equal(dernierePage.page, Math.ceil(dimensions.demandes / 25));
+      assert.ok(Number.isFinite(dernierePage.rows[0].receivedAt.getTime()));
+      const sansResultat = await interne.readRequests(premierePersonne, 5, false, contrats.listQuery({ q: "aucun-résultat-recette" }).filters);
+      assert.equal(sansResultat.page, 1);
+      assert.equal(sansResultat.total, 0);
+      assert.equal(sansResultat.rows.length, 0);
+      assert.ok(sansResultat.categories.length > 0);
       const mesures = {
         liste: await mesurer(personnes, (id) => interne.readRequests(id, 1, false),
           (r) => { assert.equal(r.total, dimensions.demandes); assert.equal(r.rows.length, 25); }, 2000),

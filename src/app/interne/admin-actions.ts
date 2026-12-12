@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isEmail } from "@/lib/deposit/fields";
-import { changeTeamAccess, readTeam, requestManualConfirmation, type AdminResult } from "@/lib/internal/admin";
+import { changeCategory, changeSupport, changeTeamAccess, readTeam, requestManualConfirmation, type AdminResult } from "@/lib/internal/admin";
 import { areAccountEmailsEnabled, inviteTeamMember, sendPasswordRecovery } from "@/lib/internal/account-links";
 import { finishLogin, reserveLogin } from "@/lib/internal/store";
 import { headers } from "next/headers";
@@ -74,4 +74,23 @@ export async function saveTeamRecovery(_previous: AdminResult, form: FormData): 
       await finishLogin(reservation.id, true);
     }
   });
+}
+
+export async function saveCategory(_previous: AdminResult, form: FormData): Promise<AdminResult> {
+  const id = text(form, "target");
+  const previous = text(form, "previous");
+  const state = text(form, "state");
+  const operation = text(form, "operation");
+  if (operation !== "add" && operation !== "rename" && operation !== "enable" && operation !== "disable") return "invalid";
+  const name = text(form, "value").trim().replace(/\s+/gu, " ");
+  if (operation !== "disable" && (!name || Array.from(name).length > 120 || name.includes("\0"))) return "invalid";
+  if (operation !== "add" && (!id || !previous || (state !== "active" && state !== "disabled"))) return "invalid";
+  const category = operation === "add" ? null : { id, name: previous, active: state === "active" };
+  return mutate((userId) => changeCategory(userId, category, operation, name), "categorie.modifiee");
+}
+
+export async function saveSupport(_previous: AdminResult, form: FormData): Promise<AdminResult> {
+  const email = text(form, "value").trim();
+  if (Array.from(email).length > 254 || !isEmail(email)) return "invalid";
+  return mutate((userId) => changeSupport(userId, email, text(form, "previous")));
 }

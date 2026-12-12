@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { mesurerEtSignaler } from "../scripts/exploitation/etat-sonde.mjs";
 
 const config = {
@@ -7,6 +9,21 @@ const config = {
   NOVA_MONITOR_SECRET: "secret-fictif-de-la-sonde".repeat(2),
   NOVA_MONITOR_HEARTBEAT_URL: "https://hc-ping.com/a6d7735a-8e04-4db4-b0af-2d12ace41e13",
 };
+
+test("Le contrôle de configuration affiche seulement les résultats et accepte uniquement le relais prévu", () => {
+  const command = fileURLToPath(new URL("../scripts/exploitation/sonder.mjs", import.meta.url));
+  const run = (heartbeat) => spawnSync(process.execPath, [command, "--verifier-configuration"], {
+    encoding: "utf8", env: { ...process.env, ...config, NOVA_MONITOR_HEARTBEAT_URL: heartbeat },
+  });
+  const valid = run(config.NOVA_MONITOR_HEARTBEAT_URL);
+  assert.equal(valid.status, 0);
+  assert.deepEqual(JSON.parse(valid.stdout), { sonde: true, relais: true });
+  assert.equal(valid.stderr, "");
+  const invalid = run(config.NOVA_MONITOR_HEARTBEAT_URL + "/fail");
+  assert.equal(invalid.status, 1);
+  assert.deepEqual(JSON.parse(invalid.stdout), { sonde: true, relais: false });
+  assert.equal(invalid.stderr, "");
+});
 
 test("Échec, échec répété et retour à la normale émettent uniquement le signal attendu", async () => {
   const calls = [];

@@ -18,7 +18,10 @@ function renderPage(path, screen, store) {
   const wrapper = { default: ({ children }) => React.createElement("div", null, children) };
   const modules = {
     "@/lib/internal/contracts": contracts,
-    "@/lib/internal/session": { requireInternalIdentity: async () => "test-fixture" },
+    "@/lib/internal/session": {
+      requireInternalIdentity: async () => "test-fixture",
+      readAsVerifiedIdentity: async (read) => read({}, { role: "collaborator", state: "active" }),
+    },
     "@/lib/internal/store": store,
     "@/lib/diagnostics": { diagnostic() {} },
     "../internal-frame": wrapper,
@@ -42,7 +45,7 @@ function renderPage(path, screen, store) {
   };
 }
 
-const renderList = (readRequests) => renderPage("../src/app/interne/demandes/page.tsx", "RequestList", { readRequests });
+const renderList = (readRequestsForProfile) => renderPage("../src/app/interne/demandes/page.tsx", "RequestList", { readRequestsForProfile });
 const renderDetail = (readRequestDetail) => renderPage("../src/app/interne/demandes/[reference]/page.tsx", "RequestDetail", { readRequestDetail });
 
 function row(index, status = "Nouvelle") {
@@ -69,8 +72,8 @@ test("La liste affiche ses six champs, le compteur et la navigation de la premi�
 });
 
 test("La vue À traiter reste sélectionnée en pagination", async () => {
-  const view = renderList(async (actor, page, todo) => {
-    assert.equal(actor, "test-fixture");
+  const view = renderList(async (_, profile, page, todo) => {
+    assert.equal(profile.state, "active");
     assert.equal(page, 2);
     assert.equal(todo, true);
     return { access: "allowed", rows: [row(2, "En cours")], page: 2, pageCount: 2, total: 26 };

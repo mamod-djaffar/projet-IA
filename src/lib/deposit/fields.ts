@@ -22,7 +22,7 @@ export function isConfirmationState(value: unknown): value is ConfirmationState 
   return typeof value === "string" && Object.hasOwn(confirmationMessages, value);
 }
 export type SubmissionResult =
-  | { status: "ok"; reference: string }
+  | { status: "ok"; reference: string; supportEmail?: string }
   | { status: "invalid"; errors: Errors; categoryUnavailable?: true }
   | { status: "limited"; retryAfter: number }
   | { status: "conflict" | "failed" | "unavailable" };

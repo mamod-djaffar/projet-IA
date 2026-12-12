@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 
 type Event =
   | "depot.echec" | "lecture.liste.echec" | "lecture.detail.echec"
-  | "acces.refuse" | "acces.indisponible"
+  | "sql.connexion.file.expiree" | "sql.connexion.ouverture.expiree" | "sql.connexion.echec"
+  | "acces.refuse" | "acces.indisponible.auth" | "acces.indisponible.sql"
+  | "support.lecture.echec" | "support.contact.absent"
+  | "confidentialite.notice.indisponible"
   | "confirmation.tache.echec" | "confirmation.envoi.echec" | "confirmation.envoi.incertain"
   | "compte.modifie" | "compte.email.echec" | "categorie.modifiee" | "administration.echec";
 

@@ -17,6 +17,7 @@ const requests = "/interne/demandes";
 const table = (page) => page.getByRole("table");
 const treatmentOnly = process.env.NOVA_RECETTE_TRAITEMENT_SEUL === "1";
 const searchOnly = process.env.NOVA_RECETTE_RECHERCHE_SEULE === "1";
+const administrationOnly = process.env.NOVA_RECETTE_ADMINISTRATION === "1";
 const accessibiliteOnly = process.env.NOVA_RECETTE_ACCESSIBILITE === "1";
 
 async function blockClientScripts(route) {
@@ -115,6 +116,7 @@ async function allPages(page) {
 }
 
 test(accessibiliteOnly ? "Recette clavier, mobile et zoom de la story 4.4" :
+  administrationOnly ? "Recette des accès à l’administration" :
   treatmentOnly && searchOnly ? "Recette navigateur des stories 1.5, 1.7 et 1.8" :
   searchOnly ? "Recette navigateur de la story 1.5" : treatmentOnly ? "Recette navigateur des stories 1.7 et 1.8" : "Recette navigateur Nova Services", {
   skip: process.env.NOVA_RECETTE_RUN !== "1" ? "Exécuter le SQL de recette après accord, puis utiliser le lanceur PowerShell." : false,
@@ -124,12 +126,14 @@ test(accessibiliteOnly ? "Recette clavier, mobile et zoom de la story 4.4" :
     collaborateur: process.env.NOVA_RECETTE_COLLABORATEUR,
     desactive: process.env.NOVA_RECETTE_DESACTIVE,
   };
-  const requiredRoles = treatmentOnly ? ["admin", "collaborateur"] : searchOnly || accessibiliteOnly ? ["admin"] : Object.keys(secrets);
+  const requiredRoles = treatmentOnly || administrationOnly ? ["admin", "collaborateur"] :
+    searchOnly || accessibiliteOnly ? ["admin"] : Object.keys(secrets);
   assert.ok(requiredRoles.every((role) => secrets[role]), "Les mots de passe des comptes fictifs utilisés sont requis.");
   const browser = await chromium.launch({ channel: "msedge", headless: true });
   t.after(() => browser.close());
 
   async function scenario(label, run, group = "standard") {
+    if (administrationOnly && group !== "administration") return;
     if ((treatmentOnly || searchOnly) && !(treatmentOnly && group === "treatment") && !(searchOnly && group === "search")) return;
     await t.test(label, async () => {
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -190,6 +194,31 @@ test(accessibiliteOnly ? "Recette clavier, mobile et zoom de la story 4.4" :
     return;
   }
 
+  if (administrationOnly) {
+    await scenario("Accès direct à Utilisateurs et Paramètres, puis retour aux demandes", async (page) => {
+      await login(page, accounts.collaborateur, secrets.collaborateur);
+      await waitForInternalRequests(page);
+      for (const [path, title] of [["utilisateurs", "Utilisateurs"], ["parametres", "Paramètres"]]) {
+        assert.equal(await page.getByRole("link", { name: title, exact: true }).count(), 0);
+        await page.goto(`${origin}/interne/${path}`);
+        await page.waitForURL(`${origin}/interne/acces?motif=interdit`);
+        await page.getByText("Cette page est réservée aux administrateurs.", { exact: true }).waitFor();
+        assert.equal(await page.getByRole("heading", { name: title, exact: true }).count(), 0);
+        await page.getByRole("link", { name: "Revenir aux demandes", exact: true }).click();
+        await waitForInternalRequests(page);
+      }
+      await page.getByRole("button", { name: "Se déconnecter", exact: true }).click();
+      await mustBeSignedOut(page);
+      await login(page, accounts.admin, secrets.admin);
+      await waitForInternalRequests(page);
+      await page.getByRole("link", { name: "Utilisateurs", exact: true }).click();
+      await page.getByRole("heading", { name: accounts.collaborateur, exact: true }).waitFor();
+      await page.getByRole("link", { name: "Paramètres", exact: true }).click();
+      await page.getByRole("heading", { name: "Catégories", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Contact de support", exact: true }).waitFor();
+    }, "administration");
+  }
+
   await scenario("1.3 · accès actif, déconnexion, retour, actualisation et accès direct", async (page) => {
     for (const role of ["admin", "collaborateur"]) {
       await login(page, accounts[role], secrets[role]);
@@ -221,12 +250,13 @@ test(accessibiliteOnly ? "Recette clavier, mobile et zoom de la story 4.4" :
       await mustBeSignedOut(page);
     }
     await login(page, accounts.desactive, secrets.desactive);
-    await page.waitForURL(`${origin}/interne/acces`);
     await page.getByText("Votre compte est désactivé. Contactez le support.").waitFor();
     const support = page.getByRole("main").locator("footer.support").getByRole("link")
       .and(page.locator("a[href^='mailto:']"));
     await support.waitFor();
     assert.equal(await table(page).count(), 0);
+    await page.goto(`${origin}${requests}`);
+    await mustBeSignedOut(page);
   });
 
   await scenario("1.3 · session absente et écran de retour autorisé", async (page, context) => {

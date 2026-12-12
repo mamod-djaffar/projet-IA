@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { DatabaseError } from "pg";
 import { clientAddress } from "@/lib/database/client-address";
 import { databasePool } from "@/lib/database/pool";
+import { diagnostic } from "@/lib/diagnostics";
 import { isConfirmationState, type Category, type SubmissionResult, type Values } from "./fields";
 
 export async function readActiveCategories() {
@@ -11,9 +12,18 @@ export async function readActiveCategories() {
 }
 
 export async function readSupportEmail() {
-  const { rows } = await databasePool("deposit").query<{ email: string }>("SELECT email FROM nova.support_settings");
-  const email = rows[0]?.email;
-  if (!email) throw new Error("Contact de support absent.");
+  let email: string | undefined;
+  try {
+    const { rows } = await databasePool("deposit").query<{ email: string }>("SELECT email FROM nova.support_settings");
+    email = rows[0]?.email;
+  } catch (error) {
+    diagnostic("support.lecture.echec", "error");
+    throw error;
+  }
+  if (!email) {
+    diagnostic("support.contact.absent", "warn");
+    throw new Error("Contact de support absent.");
+  }
   return email;
 }
 
@@ -37,12 +47,16 @@ export function depositNetworkKey(headers: Headers) {
 
 export async function saveDeposit(key: string, networkKey: string, values: Values) {
   try {
-    const result = await databasePool("deposit").query<{ result: SubmissionResult | { status: "category" } }>(
-      "SELECT nova.submit_request($1, $2, $3, $4, $5, $6, $7, $8) AS result",
+    const { rows: [{ result, supportEmail }] } = await databasePool("deposit").query<{
+      result: SubmissionResult | { status: "category" }; supportEmail: string | null;
+    }>(
+      `SELECT result, CASE WHEN result->>'status' = 'ok'
+        THEN (SELECT email FROM nova.support_settings) END AS "supportEmail"
+      FROM nova.submit_request($1, $2, $3, $4, $5, $6, $7, $8) AS submitted(result)`,
       [key, networkKey, values.category, values.name, values.email.trim(),
         values.phone, values.subject, values.description],
     );
-    return result.rows[0].result;
+    return result.status === "ok" && supportEmail ? { ...result, supportEmail } : result;
   } catch (error) {
     // Un rejet SQL de cette instruction unique annule ses écritures. En cas de perte
     // de connexion ou de résultat inconnu, la tentative doit rester récupérable.

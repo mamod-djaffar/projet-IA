@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { hasListFilters, listHref, listQuery, pageSize, requestDate, requestHref, requestStatuses, statusClass, type ListFilters, type ListSearchParams } from "@/lib/internal/contracts";
-import { requireInternalIdentity } from "@/lib/internal/session";
-import { readRequests, type RequestSummary } from "@/lib/internal/store";
+import { readAsVerifiedIdentity } from "@/lib/internal/session";
+import { readRequestsForProfile, type RequestSummary } from "@/lib/internal/store";
 import { diagnostic } from "@/lib/diagnostics";
 import InternalFrame from "../internal-frame";
 
@@ -71,13 +71,12 @@ function SearchForm({ filters, todo, categories }: { filters: ListFilters; todo:
 }
 
 async function RequestList({ searchParams }: Props) {
-  const userId = await requireInternalIdentity();
   const query = listQuery(await searchParams);
   const { filters } = query;
-  const result = await readRequests(userId, query.page, query.todo, filters).catch(() => {
+  const result = await readAsVerifiedIdentity((client, profile) => readRequestsForProfile(client, profile, query.page, query.todo, filters).catch(() => {
     diagnostic("lecture.liste.echec", "error");
     return null;
-  });
+  }));
   if (result && result.access !== "allowed") redirect("/interne/acces");
 
   return (

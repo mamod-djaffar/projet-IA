@@ -3,7 +3,7 @@ name: Nova Services
 description: Parcours et états de l'application de gestion des demandes, fondés sur le PRD approuvé.
 status: final
 created: 2026-11-18
-updated: 2026-11-19
+updated: 2026-12-10
 sources:
   - ../../prds/prd-projet-ia-2026-11-18/prd.md
   - DESIGN.md
@@ -79,7 +79,7 @@ Le contact et les données d'exemple des maquettes utilisent des domaines `.exam
 | `notice` | Annoncer réussite/erreur avec région adaptée ; référence et erreur persistantes ; rechargement conservant contexte après un conflit, sans écraser le serveur |
 | `treatment` | Montrer statut actuel et cible autorisée ; commentaire facultatif vers En cours, obligatoire vers Traitée, Nouvelle → Traitée compris ; un texte blanc ne vaut pas commentaire. Ne proposer aucun retour à Nouvelle ni bouton d'ajout autonome de commentaire |
 | `history` | Événements datés/attribués, ancien → nouveau statut et commentaire ; création attribuée au dépôt public ; aucune édition/réponse ; compte désactivé n'efface pas les événements. Les procédures exceptionnelles de données restent distinctes |
-| `email-status` | Administrateur uniquement. Afficher l’état exact, chaque essai automatique et son résultat dans la fenêtre de 24 h, le déclenchement de l’alerte et l’adresse initiale en lecture seule. Vérifier adresse/état puis confirmer explicitement la relance. Empêcher les relances concurrentes ; tracer date/auteur/résultat, sans réinitialiser le compteur automatique |
+| `email-status` | Administrateur uniquement. Afficher l’état exact, les trois déclenchements automatiques possibles de Nova Services dans les 24 h et leurs résultats. Présenter séparément les reprises signalées par le prestataire, l’alerte et l’adresse initiale en lecture seule. Un envoi en cours ou incertain bloque la relance. Vérifier adresse et état, puis confirmer explicitement la relance. Tracer date, auteur et résultat en conservant le compteur automatique. |
 | `empty-state` | Distinguer première liste vide, aucun résultat après filtres et référence introuvable ; proposer réinitialisation seulement si des critères sont appliqués |
 | `skeleton` | Structure statique, texte « Chargement… » ; contenu privé non anticipé avant autorisation ; ne pas annoncer un chargement terminé avant réponse |
 | `dialog` | Pour désactivation/rôle/relance selon A-6 : effet et cible nommés, confirmation explicite, Annuler, focus contenu dans la fenêtre et restitué au déclencheur. Pas de dialogue pour chaque saisie |
@@ -206,7 +206,7 @@ Le détail affiche le dépôt et les commentaires comme du texte. L’historique
 
 **Catégories et support.** L’ajout, le renommage, la désactivation et la réactivation sont tracés côté exploitation. Les catégories inactives restent rattachées aux demandes existantes. Le nouveau contact de support s’applique au formulaire, à la confirmation, à la connexion, à l’espace interne et aux futurs emails de confirmation.
 
-**Email de confirmation.** Le [détail administrateur](mockups/detail-demande.html#administrateur) présente les tentatives et leurs résultats. L’alerte interne est déclenchée après le dernier échec automatique ou à l’expiration des 24 heures selon le PRD. Léa vérifie l’adresse initiale et l’état courant avant de confirmer. La relance [en cours](mockups/detail-demande.html#relance) bloque les nouvelles commandes accidentelles. Le [résultat accepté](mockups/detail-demande.html#relance-acceptee) ou [en échec](mockups/detail-demande.html#relance-echouee) est associé à la date et à l’auteur. Le compteur des essais automatiques est conservé.
+**Email de confirmation.** Le [détail administrateur](mockups/detail-demande.html#administrateur) distingue les déclenchements de Nova Services des reprises du prestataire. L’alerte interne intervient après le dernier échec automatique ou à l’échéance sans résultat final. Léa vérifie l’adresse initiale et l’état courant avant de confirmer. La relance [en cours](mockups/detail-demande.html#relance) et un résultat incertain empêchent tout autre déclenchement. Le [résultat accepté](mockups/detail-demande.html#relance-acceptee) ou [en échec](mockups/detail-demande.html#relance-echouee) est associé à la date et à l’auteur. Le compteur automatique est conservé.
 
 ### Support et procédures hors parcours métier
 

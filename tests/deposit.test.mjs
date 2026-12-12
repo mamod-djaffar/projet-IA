@@ -62,6 +62,16 @@ test("Le dépôt public résiste aux interruptions et aux envois répétés", {
     assert.equal(invalid.code, 422);
     assert.ok(invalid.data.errors.phone);
     assert.deepEqual(await recorded(rejected), []);
+    for (const [field, value] of [["email", "adresse-invalide"], ["description", "x".repeat(5001)], ["name", "   "]]) {
+      const result = await send(rejected, { ...values, [field]: value });
+      assert.equal(result.code, 422);
+      assert.ok(result.data.errors[field]);
+      assert.deepEqual(await recorded(rejected), []);
+    }
+    const unknownCategory = await send(rejected, { ...values, category: `introuvable-${marker}` });
+    assert.equal(unknownCategory.code, 422);
+    assert.equal(unknownCategory.data.categoryUnavailable, true);
+    assert.deepEqual(await recorded(rejected), []);
 
     const [first, repeated] = await Promise.all([send(left), send(left)]);
     assert.equal(first.code, 200);

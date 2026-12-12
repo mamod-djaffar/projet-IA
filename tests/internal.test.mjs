@@ -37,12 +37,16 @@ test("une session absente ou expirée ne fournit aucune identité", async () => 
   let cookies = [];
   let authResponse;
   let authChecks = 0;
+  let databaseUnavailable = false;
   const { verifiedIdentity } = loadModule("lib/internal/session", {}, {
     "server-only": {},
     "next/server": { connection: async () => {} },
     "next/headers": { cookies: async () => ({ getAll: () => cookies }) },
     "@/lib/supabase/config": { authCookieName: "nova-session" },
-    "./store": { readSessionAccess: async () => undefined },
+    "./store": { asInternalUser: async (_, __, read) => read({}), readSessionProfile: async () => {
+      if (databaseUnavailable) throw new Error("erreur SQL simulée");
+      return undefined;
+    } },
     "@/lib/supabase/server": {
       createClient: async () => ({ auth: { getUser: async () => { authChecks++; return authResponse; } } }),
     },
@@ -53,8 +57,11 @@ test("une session absente ou expirée ne fournit aucune identité", async () => 
   authResponse = { data: { user: null }, error: { status: 401 } };
   assert.equal((await verifiedIdentity()).status, "signed-out");
   authResponse = { data: { user: null }, error: { status: 503 } };
-  assert.equal((await verifiedIdentity()).status, "unavailable");
+  assert.equal((await verifiedIdentity()).source, "auth");
   authResponse = { data: { user: { id } }, error: null };
+  databaseUnavailable = true;
+  assert.equal((await verifiedIdentity()).source, "sql");
+  databaseUnavailable = false;
   const verified = await verifiedIdentity();
   assert.equal(verified.status, "verified");
   assert.equal(verified.userId, id);
@@ -81,7 +88,7 @@ test("le SDK Supabase refuse le renouvellement d’une session expirée et l’�
     "next/headers": { cookies: async () => ({ getAll: () => [cookie] }) },
     "next/navigation": { redirect: (href) => { assert.equal(href, "/connexion?session=requise"); throw redirect; } },
     "@/lib/supabase/config": { authCookieName: cookie.name },
-    "./store": { readSessionAccess: async () => undefined },
+    "./store": { asInternalUser: () => assert.fail("La session expirée ne doit pas ouvrir une transaction.") },
     "@/lib/supabase/server": { createClient: async () => client },
   });
   await assert.rejects(requireInternalIdentity(), (error) => error === redirect);
@@ -96,7 +103,7 @@ test("la lecture d’identité attend la requête avant tout accès aux cookies"
     "next/server": { connection: async () => { throw nextPrerender; } },
     "next/headers": { cookies: () => assert.fail("Les cookies ne doivent pas être lus au prérendu.") },
     "@/lib/supabase/config": { authCookieName: "nova-session" },
-    "./store": { readSessionAccess: async () => undefined },
+    "./store": { asInternalUser: () => assert.fail("La base ne doit pas être consultée au prérendu.") },
     "@/lib/supabase/server": { createClient: () => assert.fail("Auth ne doit pas démarrer au prérendu.") },
   });
   await assert.rejects(verifiedIdentity(), (err) => err === nextPrerender);
@@ -107,6 +114,9 @@ test("une réactivation exige une nouvelle session Auth vérifiée", async () =>
   let state = "disabled";
   let current = false;
   let tokenSubject = id;
+  const connection = {};
+  let reads = 0;
+  const read = async (client) => { assert.equal(client, connection); reads++; };
   const { verifiedIdentity } = loadModule("lib/internal/session", {}, {
     "server-only": {},
     "next/server": { connection: async () => {} },
@@ -119,21 +129,27 @@ test("une réactivation exige une nouvelle session Auth vérifiée", async () =>
       } }),
     },
     "./store": {
-      readSessionAccess: async () => ({ state, reconnect_after: new Date() }),
-      checkReconnectedSession: async (actor, session) => {
+      asInternalUser: async (actor, mode, run) => {
         assert.equal(actor, id);
+        assert.equal(mode, "read");
+        return run(connection);
+      },
+      readSessionProfile: async () => ({ state, reconnect_after: new Date() }),
+      checkReconnectedSession: async (client, session) => {
+        assert.equal(client, connection);
         assert.equal(session, sessionId);
         return current;
       },
     },
   });
-  assert.equal((await verifiedIdentity()).status, "disabled");
+  assert.equal((await verifiedIdentity(read)).status, "disabled");
   state = "active";
-  assert.equal((await verifiedIdentity()).status, "signed-out");
+  assert.equal((await verifiedIdentity(read)).status, "signed-out");
   current = true;
-  assert.equal((await verifiedIdentity()).status, "verified");
+  assert.equal((await verifiedIdentity(read)).status, "verified");
   tokenSubject = "identité différente";
-  assert.equal((await verifiedIdentity()).status, "signed-out");
+  assert.equal((await verifiedIdentity(read)).status, "signed-out");
+  assert.equal(reads, 1);
 });
 
 function loadStore(pool, env = {}) {
@@ -141,6 +157,7 @@ function loadStore(pool, env = {}) {
     "server-only": {},
     "@/lib/database/client-address": loadModule("lib/database/client-address", env, { "server-only": {} }),
     "@/lib/database/pool": { databasePool: (scope) => { assert.equal(scope, "internal"); return pool; } },
+    "@/lib/diagnostics": { diagnostic() {} },
     "./contracts": contracts,
   });
 }
@@ -155,12 +172,11 @@ test("la lecture se ferme si le profil est désactivé dans la transaction coura
   assert.equal((await readRequests(id, 1, false)).access, "disabled");
   assert.deepEqual(queries.map(({ sql }) => sql), [
     "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
-    "SET LOCAL ROLE nova_internal",
-    "SELECT set_config('nova.user_id', coalesce($1::uuid::text, ''), true)",
+    "SELECT set_config('role', 'nova_internal', true), set_config('nova.user_id', coalesce($1::uuid::text, ''), true)",
     "SELECT role, state FROM nova.profiles WHERE auth_user_id = $1", "COMMIT",
   ]);
+  assert.equal(queries[1].params[0], id);
   assert.equal(queries[2].params[0], id);
-  assert.equal(queries[3].params[0], id);
   assert.equal(released, true);
 });
 
@@ -170,22 +186,24 @@ test("la liste utilise 25 lignes, un ordre stable et le périmètre À traiter",
     query: async (sql, params) => {
       calls.push({ sql, params });
       if (sql.includes("FROM nova.profiles")) return { rows: [active] };
-      if (sql.includes("count(")) return { rows: [{ total: 26 }] };
+      if (sql.includes("count(")) return { rows: [{ total: 26, page: 2, pageCount: 2, rows: [], categories: [] }] };
       return { rows: [] };
     },
     release() {},
   }) });
-  const query = contracts.listQuery({ page: "9999", vue: "a-traiter" });
+  const query = contracts.listQuery({ page: "9007199254740991", vue: "a-traiter" });
   const list = await readRequests(id, query.page, query.todo);
   assert.equal(contracts.listQuery({ page: ["1", "3"] }).page, 1);
   assert.equal(list.access, "allowed");
   assert.equal(list.page, 2);
   assert.equal(list.pageCount, 2);
   assert.equal(list.total, 26);
-  assert.match(calls[4].sql, /status IN \('Nouvelle', 'En cours'\)/);
-  assert.match(calls[5].sql, /ORDER BY r.created_at DESC, r.reference DESC LIMIT \$1 OFFSET \$2/);
-  assert.equal(calls[5].params.join(","), "25,25");
-  assert.doesNotMatch(calls[5].sql, /r\.(email|phone|description)/);
+  const { sql, params } = calls[3];
+  assert.match(sql, /status IN \('Nouvelle', 'En cours'\)/);
+  assert.match(sql, /ORDER BY r.created_at DESC, r.reference DESC\s+LIMIT \$1::int OFFSET/);
+  assert.match(sql, /least\(\$2::bigint, "pageCount"\)/);
+  assert.equal(params.join(","), "25,9007199254740991");
+  assert.doesNotMatch(sql, /r\.(email|phone|description)/);
 });
 
 test("la recherche transmet des valeurs paramétrées, des statuts multiples et une période parisienne", () => {

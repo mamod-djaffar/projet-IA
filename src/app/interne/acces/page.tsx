@@ -4,7 +4,6 @@ import AccessFrame from "@/app/connexion/access-frame";
 import { logout } from "@/app/connexion/actions";
 import { profileAccess } from "@/lib/internal/contracts";
 import { verifiedIdentity } from "@/lib/internal/session";
-import { readInternalProfile } from "@/lib/internal/store";
 
 type Props = { searchParams: Promise<{ motif?: string }> };
 
@@ -13,7 +12,7 @@ async function AccessScreen({ searchParams }: Props) {
   if (identity.status === "signed-out") redirect("/connexion?session=requise");
 
   const result = identity.status === "verified"
-    ? await readInternalProfile(identity.userId).then((profile) => profileAccess(profile)).catch(() => "unavailable" as const)
+    ? profileAccess(identity.profile)
     : identity.status;
   const adminOnly = (await searchParams).motif === "interdit";
   return (

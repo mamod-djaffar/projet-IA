@@ -19,6 +19,14 @@ export function readTeam(userId: string) {
   return readAdmin(userId, async (client) => (await client.query<TeamMember>("SELECT * FROM nova.list_team()")).rows);
 }
 
+export function readSettings(userId: string) {
+  return readAdmin(userId, async (client) => {
+    const { rows: categories } = await client.query<ManagedCategory>("SELECT id, name, active FROM nova.categories ORDER BY name, id");
+    const { rows: contacts } = await client.query<{ email: string }>("SELECT email FROM nova.support_settings");
+    return { categories, support: contacts[0]?.email ?? "" };
+  });
+}
+
 function mutate(userId: string, sql: string, params: (string | boolean | null)[]) {
   return asInternalUser(userId, "write", async (client) => {
     const { rows: [row] } = await client.query<{ result: AdminResult }>(sql, params);
@@ -32,4 +40,14 @@ export function requestManualConfirmation(userId: string, command: string, refer
 
 export function changeTeamAccess(userId: string, target: string, role: InternalRole, state: "active" | "disabled", operation: TeamOperation) {
   return mutate(userId, "SELECT nova.change_team_access($1, $2, $3, $4) AS result", [target, role, state, operation]);
+}
+
+export function changeCategory(userId: string, category: ManagedCategory | null, operation: CategoryOperation, name: string) {
+  return mutate(userId, "SELECT nova.change_category($1, $2, $3, $4, $5) AS result", [
+    category?.id ?? null, operation, name, category?.name ?? null, category?.active ?? null,
+  ]);
+}
+
+export function changeSupport(userId: string, email: string, previous: string) {
+  return mutate(userId, "SELECT nova.change_support($1, $2) AS result", [email, previous || null]);
 }

@@ -1,7 +1,7 @@
 ---
 status: final
 created: 2026-11-26
-updated: 2026-11-26
+updated: 2026-12-10
 stepsCompleted: [step-01-validate-prerequisites, step-02-design-epics, step-03-create-stories, step-04-final-validation]
 inputDocuments:
   - prds/prd-projet-ia-2026-11-18/prd.md
@@ -26,7 +26,7 @@ Chaque story comporte deux à quatre critères observables dans le navigateur, d
 
 - **FR-1** — Formulaire sans compte. Six champs obligatoires, catégories actives, contrôles de présence, format et longueur côté écran et serveur. Les valeurs trop longues restent intégralement saisies.
 - **FR-2** — Enregistrement durable avant confirmation, référence unique et stable, statut Nouvelle, reprise du même dépôt sans doublon. Un nouveau dépôt volontaire reste distinct.
-- **FR-3** — Confirmation et email portant la même référence. État d’envoi distinct du traitement, trois tentatives automatiques au plus en 24 h, alerte en cas d’échec persistant et relance explicite réservée à l’administrateur.
+- **FR-3** — Confirmation et email portant la même référence. Nova Services déclenche au plus trois tentatives automatiques en 24 h. Les reprises du prestataire sont suivies séparément. Un envoi en cours ou incertain bloque tout nouveau déclenchement. L’alerte et la relance explicite de l’administrateur restent prévues.
 - **FR-4** — Connexion, déconnexion, comptes nominatifs et liens d’activation ou de réinitialisation à usage unique. Les droits et le compte actif sont vérifiés à chaque requête protégée.
 - **FR-5** — Liste commune avec référence, objet, nom, catégorie, statut et réception. Les plus récentes d’abord, 25 par page et vue Nouvelle + En cours.
 - **FR-6** — Détail complet, dépôt en lecture seule, coordonnées utilisables, affichage du texte saisi et message distinct pour une demande introuvable.
@@ -51,7 +51,7 @@ Chaque story comporte deux à quatre critères observables dans le navigateur, d
 - **AD-1 et AD-2** — Un seul site avec des accès privés vérifiés côté serveur et base. Connexion sans inscription publique. Invitation en attente jusqu’à activation complète, sessions privées et refus distincts.
 - **AD-3 et AD-4** — Un même envoi retrouve son résultat. Statut et historique sont enregistrés ensemble. Catégories, historique et droits du dernier administrateur résistent aux actions simultanées.
 - **AD-5** — Suivi des emails indépendant des demandes. Reprise incertaine rapprochée avec le service d’envoi avant toute nouvelle tentative. L’interface publique ne montre que l’état de son propre dépôt.
-- **AD-6 et AD-7** — Contrôles de mise en service, restauration isolée et réapplication des suppressions et retraits de droits. Hébergement, données, sauvegardes, traitements et prestataires techniques, dont l’envoi, en UE. La boîte choisie par le demandeur reste libre. Les engagements fournisseurs sont à vérifier avant souscription.
+- **AD-6 et AD-7** — Contrôles de mise en service, restauration isolée et réapplication des suppressions et retraits de droits. Hébergement UE privilégié. Vérification des traitements, des prestataires et des garanties RGPD et de transfert. La boîte choisie par le demandeur reste libre.
 - **Socle** — Réutiliser le projet Next.js existant. Préparer uniquement les tables et accès nécessaires aux stories concernées. Les preuves techniques utilisent le navigateur, les journaux et les outils d’exploitation existants.
 
 ### Exigences UX
@@ -253,8 +253,8 @@ En tant qu’administrateur, je veux voir les tentatives et savoir quand elles o
 **Critères d’acceptation**
 
 1. Sur le détail administrateur, l’état d’envoi est séparé du statut de la demande. Chaque tentative et son résultat sont visibles, sans corps du message ni secret. Le collaborateur ne voit pas ce suivi.
-2. Dans les essais d’échec, le relevé rapproche les tentatives de l’application des envois réellement effectués par le prestataire, y compris ses propres reprises. Il confirme au plus trois tentatives automatiques au total dans les 24 h, premier essai compris. L’échec final ou l’échéance produit une alerte interne.
-3. Si le résultat d’un envoi est incertain, le suivi signale l’incertitude. Avant toute nouvelle tentative, les résultats disponibles chez le prestataire sont vérifiés. Si le doute persiste, l’envoi reste en attente et le responsable technique est alerté. Le traitement de la demande reste accessible.
+2. Le relevé confirme au plus trois déclenchements automatiques de Nova Services dans les 24 h, premier compris. Les reprises techniques signalées par le prestataire figurent à part. Le dernier échec ou l’échéance sans résultat final produit une alerte interne.
+3. Le suivi indique si le prestataire traite encore l’envoi ou si le résultat reste incertain. Aucun nouvel envoi ne démarre dans ces états. Le résultat incertain est rapproché du prestataire et, si le doute persiste, le responsable technique est alerté. Le traitement de la demande reste accessible.
 4. Le résultat et les horaires de l’essai distinguent enregistrement, acceptation, résultat d’acheminement annoncé et réception vérifiée.
 
 ### Story 2.3 — Relancer la confirmation à l’adresse initiale
@@ -267,7 +267,7 @@ En tant qu’administrateur, je veux vérifier puis relancer un email de confirm
 
 1. Le détail indique l’adresse initiale en lecture seule et l’état courant. Je peux annuler ou confirmer explicitement la relance pour cette adresse.
 2. Après confirmation, je vois l’état en cours puis la date, l’auteur et le résultat. La référence et le statut restent identiques, et le compteur automatique garde sa valeur.
-3. Après un double-clic, deux relances simultanées ou la reprise de la même commande, le suivi et le relevé du prestataire montrent un seul envoi pour l’action. Une nouvelle relance volontaire exige une nouvelle confirmation. Si le résultat du dernier envoi reste incertain, sa vérification est requise avant de relancer.
+3. Après un double-clic, deux relances simultanées ou la reprise de la même commande, le suivi et le relevé du prestataire montrent un seul déclenchement Nova Services pour l’action. Une nouvelle relance volontaire exige une nouvelle confirmation. L’action reste bloquée tant que le dernier envoi est en cours ou incertain.
 4. En tant que collaborateur, je ne vois pas l’action et une ouverture directe de la fonction est refusée.
 
 <a id="epic-3"></a>
@@ -353,7 +353,7 @@ En tant que responsable technique, je veux retrouver la version publiée et pouv
 
 **Critères d’acceptation**
 
-1. Dans le relevé de mise en service, je vois l’environnement, la version exacte et la séparation des comptes et données de test. Les vérifications se déroulent en UE et les secrets restent hors du code et des écrans.
+1. Dans le relevé de mise en service, je vois l’environnement, la version exacte, la séparation des comptes de test et la vérification des lieux de traitement et des garanties RGPD selon AD-7. Les secrets restent hors du code et des écrans.
 2. Après une publication d’essai, le relevé montre les résultats de dépôt, email vers boîte de test, connexion et lecture d’une demande.
 3. Lors d’un retour de version hors production, une demande créée après le premier déploiement reste visible et retrouvable. Le guide consultable indique quand revenir, qui intervient, quels contrôles refaire et qui avertir.
 
@@ -428,7 +428,7 @@ En tant que responsable technique, je veux essayer une restauration isolée et v
 
 **Critères d’acceptation**
 
-1. L’inventaire visible montre des sauvegardes protégées de 30 jours en UE, avec deux points prévus par jour selon l’architecture. Il couvre demandes, références, historique, catégories, paramètres, comptes, droits et réglages de reprise, sans afficher de secret.
+1. L’inventaire montre des sauvegardes protégées de 30 jours, avec deux points prévus par jour, le lieu retenu et les garanties vérifiées selon AD-7. Il couvre demandes, références, historique, catégories, paramètres, comptes, droits et réglages de reprise, sans afficher de secret.
 2. Dans un environnement isolé, les écrans vérifiés montrent dépôt, connexion, consultation et traitement restaurés. Le relevé confirme que les confirmations, relances et emails de compte sont coupés pendant l’exercice.
 3. L’essai fictif inclut un compte désactivé après la sauvegarde. Le relevé montre que ce compte reste bloqué et que les suppressions et retraits de droits intervenus après le point restauré sont réappliqués. Si les traces sont incomplètes, les accès restent fermés jusqu’à vérification. Les envois sont rapprochés avant reprise. Un résultat incertain ne provoque pas de doublon.
 4. Le compte rendu montre le début de panne, la prise en charge, le dernier point récupérable et les fonctions vérifiées au retour. Il compare les résultats aux objectifs provisoires de 24 h de perte maximale et d’un jour ouvré après prise en charge.
@@ -455,7 +455,7 @@ En tant que décideur de Nova Services, je veux consulter les preuves et les res
 **Critères d’acceptation**
 
 1. Le dossier présente les preuves de droits, d’exploitation, de protection des données et de recette, ainsi que la version déployée. Les écarts et la décision de lancement sont visibles. Aucun écart bloquant ne reste ouvert au lancement.
-2. Le dossier indique effectif réel, budget, responsables, remplaçants, horaires et contacts. Il nomme les personnes qui vérifient les engagements UE de chaque prestataire technique, y compris celui de l’envoi des emails, et consigne leurs vérifications avant souscription et usage réel.
+2. Le dossier indique effectif réel, budget, responsables, remplaçants, horaires et contacts. Il nomme les personnes qui vérifient les lieux de traitement, la conformité RGPD et les garanties de transfert de chaque prestataire technique, y compris celui de l’envoi des emails. Il consigne ces vérifications et la préférence d’hébergement dans l’UE avant souscription et usage réel.
 3. La procédure de redirection ou de retranscription des appels et emails est consultable. Un essai fictif retrouve une demande avec ses coordonnées obligatoires. Avant l’ouverture, le référent relève la situation de départ des oublis sur le périmètre de comparaison et consigne les éventuelles données manquantes.
 
 <a id="epic-5"></a>
@@ -494,4 +494,4 @@ Le 10 décembre 2026, Mamod a accepté le cadre du pilote, le cadre d’exploita
 
 - Les 20 utilisateurs internes simultanés et 10 000 demandes conservées servent de scénario de vérification. L’effectif, le volume, la cadence d’envoi, le budget et les dates restent à confirmer.
 - Les limites anti-abus H8, les objectifs H9 et H10 et les durées provisoires H11 gardent leur statut. La limite de commentaire de 1 000 caractères reste provisoire.
-- Les responsables et remplaçants, le domaine, le contact d’alerte, les horaires, les engagements UE des prestataires, les mentions de données et la reprise des appels ou emails doivent être établis selon Q-1 à Q-5. La boîte personnelle choisie par le demandeur est hors du périmètre de localisation de Nova Services.
+- Les responsables et remplaçants, le domaine, le contact d’alerte, les horaires, les garanties RGPD des prestataires et des transferts, les mentions de données et la reprise des appels ou emails doivent être établis selon Q-1 à Q-5. La boîte personnelle choisie par le demandeur reste libre.

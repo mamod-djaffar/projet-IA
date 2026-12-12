@@ -2,6 +2,34 @@
 
 Structure approuvée le 10 décembre 2026 pour préparation. Les éléments entre crochets sont à renseigner et à faire valider par le responsable du traitement. Ce document est conservé dans le dossier BMAD jusqu’à la validation du texte. [Exemples de mentions d’information de la CNIL](https://www.cnil.fr/fr/exemples-de-formulaire-de-collecte-de-donnees-a-caractere-personnel)
 
+## Texte définitif proposé pour le challenge, à valider
+
+### Sur le formulaire
+
+> **Démo Nova Services · Vos données**
+>
+> Nova Services est une entreprise fictive créée pour un challenge pédagogique. Saisissez un nom, un numéro de téléphone et une demande inventés. Utilisez uniquement une boîte email de recette que vous contrôlez pour recevoir la confirmation. Évitez les mots de passe, les informations de santé et les coordonnées d’autres personnes. L’équipe du projet se sert des exemples pour vérifier le dépôt, l’email de confirmation et le traitement de la demande. Pour une question sur les données de l’essai, utilisez le contact de support affiché sur cette page.
+
+### Derrière « En savoir plus sur vos données »
+
+> Les champs marqués comme obligatoires sont nécessaires pour enregistrer le dépôt de test. L’application conserve ce que vous saisissez, la référence, les dates et l’historique de la demande pour permettre à l’équipe habilitée de vérifier le parcours.
+>
+> Supabase héberge la base de recette. Scaleway TEM reçoit l’adresse de la boîte de recette et les informations nécessaires pour acheminer la confirmation, qui contient la référence et le contact de support. Le choix de la boîte de recette détermine où le message est reçu. Une adresse de recette qui permet d’identifier une personne reste une donnée personnelle.
+>
+> L’équipe prévoit de retirer les demandes et les comptes de test de la base active dans les 30 jours suivant la fin de la recette. Les journaux de diagnostic et les sauvegardes de recette sont prévus pour 30 jours à compter de leur création. Une trace peut être conservée plus longtemps si un incident l’exige et que l’équipe en documente le motif et la date de réexamen. Les prestataires appliquent leurs propres délais techniques. L’équipe vérifiera les conditions d’effacement des informations d’acheminement chez Scaleway.
+>
+> Utilisez le contact de support affiché pour demander l’accès à une information qui vous concerne, sa correction ou son effacement. Indiquez la référence si vous l’avez. L’équipe vérifiera que la demande vous concerne avant d’agir.
+
+Le contact affiché doit être joignable par les testeurs. Ce texte concerne uniquement les séances pédagogiques autorisées. Le tableau ci-dessous distingue les durées proposées des décisions nécessaires pour une ouverture réelle.
+
+| Catégorie | Proposition pour la recette fictive | Avant utilisation réelle |
+|---|---|---|
+| Demandes, comptes et historique de recette | Supprimer les jeux et comptes fictifs dans les 30 jours suivant la fin de la recette, après prélèvement des preuves utiles sans données identifiantes. Préserver les données existantes hors du périmètre de recette. | Demandes traitées et historique : 12 mois après le dernier passage à « Traitée », à justifier. Demandes ouvertes : revue mensuelle après 90 jours sans activité. Fixer la durée maximale et les exceptions motivées. |
+| Journaux | 30 jours au plus après chaque entrée pour les diagnostics. Pour l’essai, proposer aussi 30 jours pour les traces de sécurité, sauf incident documenté exigeant leur préservation. | Diagnostics : 30 jours. Traces de sécurité : 6 mois proposés, à justifier. Fixer la durée d’identification des anciens collaborateurs, puis régler la dissociation ou l’anonymisation lorsque l’identité n’est plus nécessaire. |
+| Sauvegardes et suivi des emails | 30 jours pour les sauvegardes. Demander l’effacement ciblé des métadonnées TEM de recette à la clôture et confirmer le délai réel. | Appliquer les 30 jours aux sauvegardes et réappliquer les suppressions après restauration. Documenter la conservation chez le prestataire et le traitement des exceptions. |
+
+Les délais de recette sont des propositions de nettoyage ciblé. Leur application est soumise à une validation du périmètre et des procédures. La politique de TEM indique que certaines métadonnées restent conservées tant que le domaine est actif. Les délais affichés doivent tenir compte des garanties réellement obtenues. [Guide CNIL sur les durées](https://www.cnil.fr/sites/cnil/files/atoms/files/guide_durees_de_conservation.pdf) · [Conservation chez TEM](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)
+
 ## Texte court prévu dans le formulaire
 
 **Vos données personnelles**
@@ -23,6 +51,8 @@ Pour exercer vos droits sur vos données, contactez [contact dédié]. La rubriq
 
 ## Points à finaliser avant la publication
 
+- Nommer le responsable du traitement sous sa raison sociale exacte et désigner un titulaire et un suppléant pour la boîte professionnelle dédiée aux droits. Vérifier le traitement de ses messages et convenir qui répond aux personnes. Faire approuver la base juridique pour chaque finalité réelle. La recommandation est de distinguer la gestion d’une démarche demandée par la personne du suivi du service lorsque les situations diffèrent et de faire documenter la base applicable par le responsable.
+- Valider la liste effective des destinataires et prestataires, le lieu et la durée de leurs traitements, et le moyen de consulter les éventuelles garanties de transfert. Inclure TEM et faire confirmer par ticket le délai et la preuve d’une suppression ciblée de métadonnées. Nommer la CNIL et indiquer comment exercer les droits applicables. [Effacement chez Scaleway TEM](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/) · [Réclamation auprès de la CNIL](https://www.cnil.fr/fr/adresser-une-plainte)
 - Justifier les propositions de conservation séparément. Douze mois après le dernier passage à Traitée, trente jours pour les journaux de diagnostic et les sauvegardes, six mois pour les traces de sécurité. En cas de réouverture, la durée de la demande traitée repart du nouveau passage à Traitée. La revue mensuelle des demandes ouvertes depuis au moins quatre-vingt-dix jours sans changement conduit à une décision humaine.
 - Décider des durées maximales des demandes ouvertes et de l’identification des anciens collaborateurs. Inscrire chaque exception avec sa raison, son périmètre, sa date et son échéance de réexamen.
 - Faire relire la notice et exercer la procédure sur des données fictives avec les personnes désignées. Le support transmet, le responsable vérifie et autorise, puis la personne habilitée exécute et trace l’intervention. [Droits des personnes](https://www.cnil.fr/fr/passer-laction/les-droits-des-personnes-sur-leurs-donnees) · [Exercice fictif et revue mensuelle](tests/4-8-revue-demandes-inactives.md)

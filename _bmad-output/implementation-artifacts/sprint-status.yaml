@@ -29,16 +29,16 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-11-2026 18:10
+last_updated: 12-11-2026 18:21
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-déposer-une-demande-sans-compte: done
   1-2-retrouver-le-résultat-d-un-envoi-interrompu: done
-  1-3-entrer-dans-l-espace-interne-et-en-sortir: review
+  1-3-entrer-dans-l-espace-interne-et-en-sortir: done
   1-4-parcourir-les-demandes-à-traiter: done
   1-5-rechercher-et-filtrer-les-demandes: done
   1-6-lire-le-dépôt-original-et-revenir-à-la-liste: done
@@ -58,24 +58,30 @@ development_status:
   epic-3: in-progress
   # C1–C4 validés. Migration appliquée. Deuxième invitation ordinaire refusée sans nouvel email TEM.
   3-1-inviter-une-personne-et-voir-son-activation: done
-  # Récupération réelle et invalidation de l’ancienne session validées. Demande lancée par l’administrateur reçue par TEM.
+  # Récupération réelle et invalidation de l’ancienne session validées. Trois envois TEM reçus sur Orange, deux à 18 h 34 et un à 18 h 41.
   3-2-retrouver-l-accès-à-mon-compte: done
   3-3-retirer-ou-rendre-les-accès-d-un-collègue: done
   3-4-tenir-les-catégories-à-jour: done
-  3-5-mettre-à-jour-le-contact-de-support: review
+  # C1–C3 validés. Propagation et droits vérifiés sur base fictive, contact reçu sur Yahoo identique au paramètre Supabase.
+  3-5-mettre-à-jour-le-contact-de-support: done
   epic-3-retrospective: optional
 
   epic-4: in-progress
-  4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: backlog
+  # Compilation de production réussie sur copie locale. Publication et retour hébergés à exercer après accord.
+  4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: in-progress
+  # Quatre profils et retrait d’accès vérifiés dans Edge sur base fictive. HTTPS et isolement de l’hébergement à vérifier.
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
-  # Seuils de départ acceptés pour le pilote. Recette des quotas réussie sur base jetable.
+  # Quotas exercés en base jetable. Le navigateur vérifie refus, délai affiché et reprise de référence. Proxy hébergé à vérifier.
   4-3-tester-les-limites-de-dépôt-et-de-connexion: review
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: backlog
-  4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: backlog
-  4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: backlog
-  # Relevé des 90 jours et exercice fictif vérifiés. Structure de notice acceptée, texte final et procédure réelle à valider.
+  # 100/100 listes réussies dans chacun des deux essais ciblés. Des dépassements persistent avec les connexions HTTP préparées. Mesure hébergée et heures Yahoo à relever.
+  4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
+  # Sonde simulée en échec et au rétablissement. Contrôle hors réseau de la configuration testé. Canal, suppléant et double réception à qualifier.
+  4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
+  # Export, preuve et restauration testés localement. Signal immédiat en cas d’échec. Hébergement et délai réel à qualifier.
+  4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
+  # Notice vérifiée localement. Texte définitif du challenge proposé pour validation, conditions d’ouverture réelle à compléter.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
   4-9-décider-si-le-pilote-peut-ouvrir: backlog
   epic-4-retrospective: optional

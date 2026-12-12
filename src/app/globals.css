@@ -120,6 +120,10 @@ legend { margin-bottom: 16px; font-size: 20px; font-weight: 650; }
 .privacy { border-top: 1px solid var(--border); margin-top: 24px; }
 .privacy summary { min-height: 44px; padding-block: 12px; color: var(--primary); cursor: pointer; font-weight: 600; }
 .privacy p { margin-bottom: 8px; color: var(--muted); }
+.privacy-notice { padding-top: 16px; }
+.privacy-notice h2, .privacy-notice dt { font-weight: 650; }
+.privacy-notice :is(h2, dd) { margin-bottom: 8px; }
+.privacy-notice dd { white-space: pre-line; overflow-wrap: anywhere; }
 .privacy a, .support a, .public-return { text-decoration: underline; overflow-wrap: anywhere; }
 .support { margin-top: 16px; color: var(--muted); font-size: 14px; }
 .support a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
