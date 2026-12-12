@@ -2,6 +2,26 @@
 
 ## 4.6 — Canal d’alerte à retenir
 
+**Recette pédagogique gratuite sur le poste existant** · Healthchecks.io Hobbyist avec le Planificateur de tâches Windows. Ce montage couvre la séance locale et les notifications indépendantes de TEM. Hébergement réel et sonde Amsterdam suivent la validation distincte de l’architecture.
+
+1. Dans Healthchecks.io, créer un contrôle de type **Simple**. Choisir cinq minutes de période et cinq minutes de grâce. Dans **Integrations**, ajouter et confirmer la boîte du titulaire et celle du suppléant. Activer les deux intégrations pour ce contrôle et vérifier les notifications de rétablissement. Employer un nom générique et conserver l’URL unique dans la configuration privée.
+2. À la racine du dépôt, garder le secret privé existant de la sonde dans `.env.local`. Ajouter ou mettre à jour `NOVA_MONITOR_ORIGIN=http://localhost:3000` et `NOVA_MONITOR_HEARTBEAT_URL` avec l’URL du contrôle, sans chemin `/fail`. Saisir l’URL directement dans le fichier ignoré par Git. Vérifier le format avec la commande ci-dessous. Elle renvoie `{"sonde":true,"relais":true}`.
+3. Pendant la séance autorisée, vérifier d’abord que la sonde est saine et lancer la tâche limitée à trente minutes. Sur le tableau Healthchecks, attendre le premier signal normal. Désactiver temporairement la tâche pendant que le contrôle reste actif. Mesurer la réception de l’alerte dans les deux boîtes, puis réactiver la tâche pendant la séance et vérifier le retour normal. Cette coupure teste une absence de signal sans modifier l’application ni ses demandes. Une mise en veille du poste est aussi interprétée comme une absence de signal.
+
+```powershell
+node --env-file=.env.local scripts/exploitation/sonder.mjs --verifier-configuration
+$novaNom = 'Nova-Recette-Alerte'
+$novaAction = New-ScheduledTaskAction -Execute (Get-Command node.exe).Source -Argument '--env-file=.env.local scripts/exploitation/sonder.mjs' -WorkingDirectory (Get-Location).Path
+$novaTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName $novaNom -Action $novaAction -Trigger $novaTrigger
+```
+
+Pour la coupure de recette, exécuter `Disable-ScheduledTask -TaskName $novaNom` après un premier signal normal. Pour le rétablissement, exécuter `Enable-ScheduledTask -TaskName $novaNom`, puis `Start-ScheduledTask -TaskName $novaNom`. Attendre le signal de rétablissement à l’écran et les deux notifications. À la fin de la séance, mettre le contrôle Healthchecks en pause et retirer la tâche locale de recette. Si la sonde locale n’est pas saine avant le premier signal, utiliser l’environnement fictif d’exploitation plutôt que de modifier des données métier pour forcer un succès.
+
+Le service d’envoi d’alertes est gratuit pour cette recette. La planification Amsterdam reste à chiffrer avant activation, car les références à des secrets Scaleway peuvent être facturées même si le calcul reste dans son enveloppe gratuite. Le tarif publié par version est de 0,04 € HT par mois, et les lectures sont facturées séparément. [Offre gratuite Healthchecks.io](https://healthchecks.io/pricing/) · [Deux destinataires](https://healthchecks.io/docs/faq/#can-i-send-notifications-to-more-than-one-person) · [Tarifs Secret Manager](https://www.scaleway.com/en/pricing/security-and-account/)
+
+### Montage hébergé prévu par l’architecture
+
 **Recommandation du 11 décembre 2026 pour le challenge** · Healthchecks.io Hobbyist, à 0 €/mois pour 20 vérifications, combiné à la tâche Scaleway Serverless Jobs déjà prévue dans l’architecture. La tâche contacte la sonde Nova toutes les cinq minutes. Healthchecks.io reçoit uniquement un signal de succès ou d’échec et prévient le titulaire et le suppléant avec son propre canal email. Un signal manquant déclenche aussi une alerte si la tâche s’arrête. Aucune machine à maintenir et aucun relais SMTP à fournir. [Tarifs Healthchecks.io](https://healthchecks.io/pricing/) · [Plusieurs destinataires](https://healthchecks.io/docs/faq/#can-i-send-notifications-to-more-than-one-person)
 
 Le quota de calcul publié couvre jusqu’à 400 000 secondes par mois à 0,5 vCPU et 1 Go de RAM. Avec une exécution toutes les cinq minutes, plafonnée à 30 secondes et sans relance automatique, le maximum théorique sur 31 jours est de 267 840 secondes pour ce seul travail. Vérifier le quota partagé et les éventuels frais du registre d’images avant activation. Choisir seulement un montage dont les ressources restent dans les enveloppes gratuites. [Quota et conditions Scaleway Jobs](https://www.scaleway.com/en/docs/serverless-jobs/faq/)

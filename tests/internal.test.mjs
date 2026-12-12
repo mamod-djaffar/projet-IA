@@ -170,13 +170,12 @@ test("la lecture se ferme si le profil est désactivé dans la transaction coura
     release: () => { released = true; },
   }) });
   assert.equal((await readRequests(id, 1, false)).access, "disabled");
-  assert.deepEqual(queries.map(({ sql }) => sql), [
-    "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY",
-    "SELECT set_config('role', 'nova_internal', true), set_config('nova.user_id', coalesce($1::uuid::text, ''), true)",
+  assert.match(queries[0].sql, /^BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;/);
+  assert.ok(queries[0].sql.includes(`coalesce('${id}'::uuid::text, '')`));
+  assert.deepEqual(queries.slice(1).map(({ sql }) => sql), [
     "SELECT role, state FROM nova.profiles WHERE auth_user_id = $1", "COMMIT",
   ]);
   assert.equal(queries[1].params[0], id);
-  assert.equal(queries[2].params[0], id);
   assert.equal(released, true);
 });
 
@@ -198,7 +197,7 @@ test("la liste utilise 25 lignes, un ordre stable et le périmètre À traiter",
   assert.equal(list.page, 2);
   assert.equal(list.pageCount, 2);
   assert.equal(list.total, 26);
-  const { sql, params } = calls[3];
+  const { sql, params } = calls[2];
   assert.match(sql, /status IN \('Nouvelle', 'En cours'\)/);
   assert.match(sql, /ORDER BY r.created_at DESC, r.reference DESC\s+LIMIT \$1::int OFFSET/);
   assert.match(sql, /least\(\$2::bigint, "pageCount"\)/);

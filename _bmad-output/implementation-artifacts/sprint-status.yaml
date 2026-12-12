@@ -75,9 +75,9 @@ development_status:
   4-3-tester-les-limites-de-dépôt-et-de-connexion: review
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  # 100/100 listes réussies dans chacun des deux essais ciblés. Des dépassements persistent avec les connexions HTTP préparées. Mesure hébergée et heures Yahoo à relever.
+  # 400/400 requêtes HTTP locales après optimisation. Liste 96/100 sous 2 s. Dépassement Edge encore visible. Mesure hébergée et heures Yahoo à relever.
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
-  # Sonde simulée en échec et au rétablissement. Contrôle hors réseau de la configuration testé. Canal, suppléant et double réception à qualifier.
+  # Sonde et contrôle de configuration testés. Planificateur Windows et Healthchecks Hobbyist documentés pour le challenge. Canal et double réception à qualifier.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
   # Export, preuve et restauration testés localement. Signal immédiat en cas d’échec. Hébergement et délai réel à qualifier.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress

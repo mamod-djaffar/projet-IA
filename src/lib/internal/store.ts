@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
-import type { PoolClient } from "pg";
+import { escapeLiteral, type PoolClient } from "pg";
 import { clientAddress } from "@/lib/database/client-address";
 import { databasePool } from "@/lib/database/pool";
 import { diagnostic } from "@/lib/diagnostics";
@@ -43,8 +43,12 @@ export async function asInternalUser<T>(userId: string | null, mode: "read" | "w
   });
   let releaseError: Error | undefined;
   try {
-    await client.query(mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN ISOLATION LEVEL READ COMMITTED");
-    await client.query("SELECT set_config('role', 'nova_internal', true), set_config('nova.user_id', coalesce($1::uuid::text, ''), true)", [userId]);
+    const transaction = mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN ISOLATION LEVEL READ COMMITTED";
+    const identity = userId === null ? "NULL" : escapeLiteral(userId);
+    // Le protocole simple permet d'ouvrir la transaction et de poser son identité
+    // ensemble. Le pilote échappe la valeur et PostgreSQL en contrôle le type UUID.
+    await client.query(`${transaction};
+      SELECT set_config('role', 'nova_internal', true), set_config('nova.user_id', coalesce(${identity}::uuid::text, ''), true)`);
     const result = await operation(client);
     await client.query("COMMIT");
     return result;

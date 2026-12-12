@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { logout } from "@/app/connexion/actions";
 import SupportContact from "@/app/support-contact";
 import { listHref } from "@/lib/internal/contracts";
@@ -23,7 +23,7 @@ export default function InternalFrame({ children, admin = false, current = "requ
       </header>
       <main className="requests-page" id="contenu" tabIndex={-1}>
         {children}
-        <SupportContact />
+        <Suspense fallback={null}><SupportContact /></Suspense>
       </main>
     </PrivateSnapshot>
   );
