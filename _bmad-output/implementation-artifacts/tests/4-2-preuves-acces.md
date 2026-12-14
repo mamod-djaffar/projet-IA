@@ -1,5 +1,13 @@
 # Story 4.2 — Vérifier les accès autorisés et interdits
 
+## Vérification Nginx sur le PC
+
+Le 14 décembre 2026, Nginx Windows 1.30.9, téléchargé depuis la source officielle et vérifié par signature PGP, a tourné uniquement sur `127.0.0.1`. Avec un serveur témoin, le banc a vérifié la redirection HTTP 308 vers HTTPS, le refus du certificat fictif lorsqu’il n’est pas approuvé et une connexion correcte avec ce certificat fourni à la requête. Nginx remplace les en-têtes d’adresse, de protocole et de nom transmis par le client. Le journal d’accès conserve la méthode et le statut, sans chemin ni paramètre, et le faux jeton n’y apparaît pas.
+
+Les deux fichiers `scripts/exploitation/nginx-nova-proxy.conf` et `scripts/exploitation/nginx-nova-journal.conf` sont les fragments exercés. Lorsqu’une cible sera autorisée, vérifier leur inclusion effective, le refus des autres noms, la configuration des journaux d’erreur et l’isolement de Next.js, PostgreSQL, Auth et des outils d’exploitation. La preuve locale ne couvre ni le certificat public ni les règles réseau et les journaux de la cible. [Documentation Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)
+
+Pour une relecture technique du nouveau banc uniquement, indiquer dans `NOVA_RECETTE_NGINX_BIN` un exécutable Nginx vérifié et dans `NOVA_RECETTE_OPENSSL_BIN` le chemin d’OpenSSL si nécessaire, puis lancer `node tests/recette/42-proxy-local.mjs` depuis la racine du dépôt. Attendu : quatre résultats `true` et arrêt des processus jetables. Le Next.js existant reste disponible.
+
 Première partie de la recette, menée sur des demandes fictives. Les vérifications de mise en service restent à compléter.
 
 Le 10 décembre, les six scénarios de connexion, liste, détail et traitement ont réussi dans Edge sur une base jetable, avec un service d’authentification simulé. Le contrôle distinct de PostgreSQL a réussi pour les quatre profils.

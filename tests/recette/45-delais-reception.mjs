@@ -14,6 +14,12 @@ function convertirHeure(heure) {
   return Date.parse(heure);
 }
 
+function fenêtreRéception(heure) {
+  const minute = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/.exec(heure);
+  if (minute) return { reçuMs: convertirHeure(`${minute[1]}:00${minute[2]}`), avantMs: 59_999, aprèsMs: 59_999 };
+  return { reçuMs: convertirHeure(heure), avantMs: 0, aprèsMs: heure.includes(".") ? 0 : 999 };
+}
+
 export function comparerRéceptions(document, relevéBoîte) {
   const dépôts = new Map();
   for (const [, référence, dépôt, acceptation] of document.matchAll(
@@ -39,16 +45,17 @@ export function comparerRéceptions(document, relevéBoîte) {
       throw new Error(`Ligne ${numéro} : référence inconnue ou colonne en trop.`);
     }
     if (réceptions.has(référence)) throw new Error(`Ligne ${numéro} : référence répétée.`);
-    const reçuMs = convertirHeure(heure ?? "");
-    if (!Number.isFinite(reçuMs)) throw new Error(`Ligne ${numéro} : heure avec secondes et fuseau attendue.`);
+    const { reçuMs, avantMs, aprèsMs } = fenêtreRéception(heure ?? "");
+    if (!Number.isFinite(reçuMs)) throw new Error(`Ligne ${numéro} : date, heure et fuseau attendus.`);
     const { enregistréMs, acceptéMs } = dépôts.get(référence);
-    // Une boîte peut donner les secondes entières tandis que le prestataire donne les millisecondes.
-    const borneHaute = reçuMs + (heure.includes(".") ? 0 : 999);
+    // Garder une minute de marge de chaque côté si la boîte n’indique pas comment elle arrondit.
+    const borneHaute = reçuMs + aprèsMs;
     if (borneHaute < acceptéMs) throw new Error(`Ligne ${numéro} : réception antérieure à l’acceptation.`);
-    const délaiMinMs = Math.max(reçuMs, acceptéMs) - enregistréMs;
+    const délaiMinMs = Math.max(reçuMs - avantMs, acceptéMs) - enregistréMs;
     const délaiMaxMs = borneHaute - enregistréMs;
     const résultat = délaiMaxMs < cibleMs ? "sous_la_cible" : délaiMinMs >= cibleMs ? "hors_cible" : "à_préciser";
-    réceptions.set(référence, { réceptionUTC: new Date(reçuMs).toISOString(), délaiMinMs, délaiMaxMs, résultat });
+    réceptions.set(référence, { réceptionUTC: new Date(reçuMs).toISOString(), délaiMinMs, délaiMaxMs, résultat,
+      ...(avantMs ? { précision: "minute" } : {}) });
   }
   const messages = [...dépôts].map(([référence, { enregistréMs, acceptéMs }]) => ({
     référence, enregistrementUTC: new Date(enregistréMs).toISOString(), acceptationUTC: new Date(acceptéMs).toISOString(),

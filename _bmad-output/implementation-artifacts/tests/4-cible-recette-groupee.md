@@ -2,6 +2,23 @@
 
 État au 14 décembre 2026. La recette peut utiliser des données fictives. L’accord sur la cible et l’autorisation de publication d’essai précèdent son installation et son usage. L’audit global et l’ouverture du pilote ont leurs propres autorisations.
 
+## Critères et ressources avec le choix de Mamod
+
+Le 14 décembre, Mamod a demandé de conserver le PC, Supabase, Scaleway TEM et Healthchecks. Aucun achat ni publication approuvée. Le choix ne change ni les critères d’acceptation ni l’architecture prévue pour l’usage réel.
+
+| Story | À terminer avec les ressources existantes | Preuve qui demande une ressource hébergée distincte ou la cible réelle |
+|---|---|---|
+| 2.2 | Réception réelle de l’alerte et du rétablissement liés à l’échec définitif. Le banc local peut envoyer le signal vide au contrôle Healthchecks autorisé. Aucun nouvel email de confirmation nécessaire. | Aucune pour cet exercice d’alerte. La surveillance permanente relève de 4.6. |
+| 4.1 | Retour sur la même base déjà démontré en local, ainsi que le prévol du PC. Les versions et références peuvent être préparées sur le PC. | C1–C3 sur la cible approuvée : version réellement publiée, contrôles après mise en service et retour de version sur cette cible. Le Supabase déjà hébergé ne fournit pas à lui seul un hébergement de l’application. |
+| 4.2 | Les profils et restrictions en base sont éprouvés. Le banc Nginx du PC a prouvé localement HTTPS, le remplacement des en-têtes et l’exclusion du jeton du journal d’accès. | C3 : certificat de la cible, isolement réel des ports de Next.js, PostgreSQL, Auth et des outils privés, configuration et journaux réels du proxy. Le contrôle associé à P-1 passe sur la cible autorisée avant ouverture. |
+| 4.5 | Les dix confirmations Yahoo existent. Le rapport accepte leurs heures à la minute et cible les seuls cas à préciser. Les parcours et le banc peuvent être exercés sur le PC. | C1–C2 : preuve des délais jusqu’à l’affichage dans une configuration représentative, avec les conditions de mesure et les quatre types d’opération. Le banc PC ne démontre pas à lui seul ce résultat. Aucune machine supplémentaire pour C3 ou pour le relevé Yahoo de C4. |
+| 4.6 | Exercice commun à 2.2 avec Healthchecks. Désigner les responsables et le contact de secours et noter les heures de réception. La preuve pédagogique de 7 min 30 s est acquise. | Pour l’exploitation, la tâche de surveillance doit tourner hors de l’hôte surveillé et continuer à fonctionner si celui-ci est arrêté. Une tâche externe conforme suffit selon l’architecture. Un deuxième VPS n’est pas requis par ce critère. |
+| 4.7 | Restaurer localement a déjà prouvé C2 et les cas fictifs de C3. C’est la base du scénario de reprise sur la cible, sans reprise automatique des envois incertains. | C1 : espace d’archives privé distinct, réellement versionné, protégé 30 jours et deux points par jour. TEM seul ne fournit pas cet espace. C4 et la reprise réelle demandent des points et délais de la configuration retenue. L’instance de restauration doit être isolée, sans exiger par principe l’achat d’un deuxième VPS. |
+| 4.8 | Approbation de la notice réelle, durées et exceptions, procédure humaine et vérification auprès des prestataires déjà utilisés. Les preuves pédagogiques restent acquises. | Aucune exigence d’un nouveau serveur propre à la story. Les règles définitives doivent être approuvées avant toute exploitation réelle. |
+| 4.9 | Compléter noms, canaux et mesure de départ. Le test de retranscription est acquis. | Le dossier exige les preuves des stories précédentes et une version déployée identifiable. L’architecture cible et l’accord d’ouverture restent des dépendances. |
+| 5.1 | Le calcul et les fiches sont prêts. | Deux semaines d’usage et de revues après ouverture autorisée. Aucune ressource distincte de celle du pilote. |
+| 5.2 | Le bilan réutilise les chiffres et les preuves de 5.1. | Les résultats réels, la vérification des éventuelles corrections et la décision finale. Aucune ressource distincte de celle du pilote. |
+
 ## Inventaire et prérequis
 
 | Bloc | Ressources disponibles | À préparer sur la cible approuvée |

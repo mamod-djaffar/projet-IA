@@ -23,10 +23,19 @@ test("Cinq minutes exactement dépassent l’objectif strict, et une seconde arr
   }
 });
 
-test("Le calcul refuse les doublons, les heures approximatives et les références étrangères", () => {
+test("Le calcul refuse les doublons, les heures sans fuseau et les références étrangères", () => {
   const ligne = `${référence};2026-12-11T18:29:00+01:00`;
   assert.throws(() => comparerRéceptions(document, csv(ligne, ligne)), /répétée/);
-  assert.throws(() => comparerRéceptions(document, csv(`${référence};2026-12-11T18:29+01:00`)), /secondes/);
+  assert.throws(() => comparerRéceptions(document, csv(`${référence};2026-12-11T18:29`)), /fuseau/);
   assert.throws(() => comparerRéceptions(document, csv(`${référence};2026-12-11T18:28:10+01:00`)), /antérieure/);
   assert.throws(() => comparerRéceptions(document, csv(`NS-${"0".repeat(32)};2026-12-11T18:29:00+01:00`)), /inconnue/);
+});
+
+test("Les heures Yahoo à la minute suffisent lorsque tout l’intervalle est du même côté de cinq minutes", () => {
+  for (const [minute, attendu] of [["18:32", "sous_la_cible"], ["18:33", "à_préciser"], ["18:34", "à_préciser"], ["18:35", "hors_cible"]]) {
+    const [résultat] = comparerRéceptions(document, csv(`${référence};2026-12-11T${minute}+01:00`)).messages;
+    assert.equal(résultat.résultat, attendu);
+    assert.equal(résultat.précision, "minute");
+    assert.equal(résultat.délaiMaxMs - résultat.délaiMinMs, 119_998);
+  }
 });

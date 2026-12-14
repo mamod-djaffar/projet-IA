@@ -90,6 +90,8 @@ node tests/recette/35-support-navigateur.mjs --sonde-echec-email
 
 `node --env-file=.env.local scripts/exploitation/sonder.mjs --verifier-sonde` lit la route Nova sans signaler au relais. Attendu avant de raccorder la surveillance continue : `sonde.ok`, file et sauvegarde à `ok`. Sur le projet local connecté à Supabase, la sonde a renvoyé `retard` et `indisponible` lors du contrôle du 12 décembre. Garder le contrôle de surveillance continue en pause jusqu’au retour à un état sain. Le reçu de sauvegarde doit provenir d’une sauvegarde vérifiée.
 
+Le 14 décembre, un nouveau relevé en lecture seule sur le Next.js local connecté à Supabase a indiqué `file: incertain`, `sauvegarde: indisponible`, code `1`. Aucun chemin de reçu de sauvegarde n’est configuré dans `.env.local`. L’état de la file est agrégé. Il peut correspondre à un résultat incertain, un envoi bloqué depuis cinq minutes ou une acceptation de plus de vingt-quatre heures sans résultat final. Ce relevé ne désigne aucune demande. Garder la surveillance continue en pause, rapprocher les résultats de confirmations sans renvoi et attendre un reçu de sauvegarde vérifié avant de raccorder la surveillance continue. Le contrôle pédagogique reste distinct. Aucun signal ni email n’a été envoyé pour ce relevé.
+
 Depuis la racine du dépôt, lancer la recette dans un seul PowerShell. Le script utilise le contrôle **Hobbyist dédié à la recette**. Il ouvre la vraie route Nova sur une copie locale et une base jetable. Les emails de confirmation et de compte sont désactivés.
 
 ```powershell
