@@ -17,11 +17,11 @@ Ne publier que Nginx en HTTP pour la redirection et en HTTPS pour l’applicatio
 
 ## Coûts à prévoir
 
-Tarifs publics consultés le 14 décembre 2026. L’enveloppe de travail approuvée reste de **15 à 25 € HT par mois**. Confirmer le site, la durée d’engagement et le total au panier avant tout achat.
+Tarifs publics consultés le 14 décembre 2026. L’enveloppe de travail approuvée reste de **15 à 25 € HT par mois**. Confirmer le site, la durée d’engagement et le total au panier avant tout achat. Le [comparatif OVHcloud](4-dimensionnement-cible.md) détaille les trois modes de paiement et la possibilité de reprendre une machine existante.
 
 | Poste | Budget et déclenchement |
 |---|---|
-| Hébergement | Aucun coût incrémental si une machine conforme existe et peut être mise à disposition. Le VPS-3 OVHcloud est affiché dès **10,40 € HT/mois**. Un serveur de restauration ou de recette facturé séparément ajoute son propre prix. Préférer une instance de restauration isolée sur la cible existante si l’isolation et la capacité suffisent hors test de charge. [OVHcloud France](https://www.ovhcloud.com/fr/vps/best-vps/) |
+| Hébergement | Aucun coût incrémental si une machine conforme existe et peut être mise à disposition. VPS-3 France à **12,24 € HT au mois sans engagement**, ou **10,40 € HT/mois** avec douze mois payés d’avance. Un serveur facturé séparément ajoute son propre prix. Préférer une instance de restauration isolée sur la cible existante si l’isolation et la capacité suffisent hors test de charge. [Catalogue OVHcloud France](https://eu.api.ovh.com/1.0/order/catalog/public/vps?ovhSubsidiary=FR) |
 | DNS et certificat web | Utiliser un sous-domaine du domaine contrôlé si Mamod confirme le droit de le créer. L’émission et le renouvellement du certificat peuvent utiliser Let's Encrypt à **0 €**. Le domaine et son renouvellement suivent le contrat existant. [Let's Encrypt](https://letsencrypt.org/about/) |
 | Emails | Essential inclut **300 emails**, puis **0,25 € par 1 000 emails** selon l’offre publique. Vérifier le compteur du compte, les autres envois du projet et le quota demandé avant l’exercice. [Scaleway TEM Essential](https://www.scaleway.com/en/transactional-email-tem/) |
 | Archives | Multi-AZ Standard Paris à **0,01606 € HT/Go/mois**, soit environ **0,16 €** pour 10 Go effectivement stockés. Compter la somme des versions conservées. Vérifier les sorties de données et leur éventuelle facturation. [Tarifs Scaleway Object Storage](https://www.scaleway.com/en/pricing/storage/) |
@@ -49,7 +49,7 @@ Tarifs publics consultés le 14 décembre 2026. L’enveloppe de travail approuv
    $LASTEXITCODE
    ```
 
-4. **Sur la même cible isolée, sous contrôle technique.** Après le prévol, faire la recette connectée 4.1/4.2/P-1. Déposer une demande fictive, relever sa référence et vérifier un email de test, la connexion et le détail. Garder la base en place, revenir au paquet compatible et retrouver la même référence. Tester l’adresse réellement vue par le proxy. Pour 4.5, mesurer au navigateur les quatre parcours séparément, au moins 100 opérations par type, avec 20 sessions et 10 000 demandes. Le banc actuel est local. Son adaptation aux comptes et à l’adresse de la cible reste nécessaire. Prévoir des sources autorisées et respecter les fenêtres d’anti-abus pour le dépôt. Un refus par quota doit rester visible dans le relevé. [Relevé d’exploitation](4-exploitation-et-ouverture.md)
+4. **Sur la même cible isolée, sous contrôle technique.** Après le prévol, faire la recette connectée 4.1/4.2/P-1. Déposer une demande fictive, relever sa référence et vérifier un email de test, la connexion et le détail. Garder la base en place, revenir au paquet compatible et retrouver la même référence. Tester l’adresse réellement vue par le proxy. Pour 4.5, mesurer au navigateur les quatre parcours séparément, au moins 100 opérations par type, avec 20 sessions et 10 000 demandes. Le banc de lectures sur cible décrit ci-dessous couvre liste, recherche et détail. La mesure du dépôt sur la cible reste à préparer avec des sources autorisées et les fenêtres d’anti-abus. Un refus par quota doit rester visible dans le relevé. [Relevé d’exploitation](4-exploitation-et-ouverture.md)
 5. **Alertes et restauration sur la même cible, hors charge.** Pour 2.2 et 4.6, provoquer une seule fois un échec fictif contrôlé et confirmer la réception et le rétablissement par le canal retenu. Relever les heures à la réception, avec une cible de moins de 15 minutes. Pour 4.7, restaurer une sauvegarde réellement déposée dans une instance isolée et comparer l’âge du point et le temps de reprise à 24 heures et un jour ouvré. Les commandes de restauration et les résultats attendus détaillés figurent dans le relevé dédié. [Sonde et sauvegardes](4-6-4-7-sonde-et-sauvegarde.md)
 6. **Observations en boîte, puis dossier de pilote.** Pour 4.5, saisir les heures des dix emails existants dans le CSV prévu et lancer `node tests/recette/45-delais-reception.mjs "$env:TEMP\nova-receptions-yahoo.csv"`. Attendu : dix heures associées aux références et la comparaison avec cinq minutes. Aucun nouvel envoi. Réunir ensuite les preuves 4.1 à 4.8, les responsables et la mesure de départ dans la fiche 4.9. Les stories 5.1 et 5.2 suivent l’ouverture autorisée puis les deux semaines de pilote. [Relevé Yahoo](3-5-4-5-confirmations-2026-12-11.md) · [Fiches pilote](5-fiches-pilote.md)
 
@@ -58,3 +58,17 @@ Tarifs publics consultés le 14 décembre 2026. L’enveloppe de travail approuv
 - Application locale et Edge : six contrôles conformes. Navigation sans compte et sans données privées dans le rapport. Aucun dépôt, aucun envoi.
 - Tests automatisés avec réponses simulées : sept contrôles conformes dans le cas nominal. Une redirection vers un autre site, une sonde accessible sans secret, un catalogue absent et le navigateur indisponible sont distingués. Une URL avec des identifiants est refusée avant la première requête.
 - Cible hébergée : aucun contrôle lancé. Restent notamment le certificat HTTPS de la cible, la redirection HTTP réelle, les ports, le proxy et les parcours après publication. Aucun statut de story ne change sur ces seules preuves.
+
+## Banc de lectures de la cible 4.5
+
+Lancer depuis le PC de recette, seulement après autorisation de la charge sur l’adresse HTTPS de recette. Préparer les 10 000 demandes fictives, une référence retrouvable et 20 comptes fictifs actifs. Le fichier privé `nova-sessions.json` contient un tableau de 20 états Playwright `storageState` issus de ces comptes sur le même hôte. Ces états donnent accès aux sessions. Les garder hors du dépôt, sur le poste de recette, les retirer et révoquer les sessions à la fin de la séance. Ne jamais transmettre ce fichier ni les cookies dans un relevé. Un compte dupliqué ou une session expirée est refusé avant le lancement d’Edge.
+
+```powershell
+$novaRecette = Read-Host 'Origine HTTPS de recette autorisée'
+$novaReference = Read-Host 'Référence fictive à retrouver'
+node tests/recette/45-lectures-cible.mjs $novaRecette $novaReference "$env:TEMP\nova-sessions.json" |
+    Tee-Object -FilePath "$env:TEMP\nova-lectures-cible.json"
+$LASTEXITCODE
+```
+
+Le rapport sort 100 mesures pour chacune des trois lectures. Attendu : au moins 95 sous 2 secondes pour chaque lecture et code `0`. Les expirations restent dans le total, les valeurs brutes sont conservées et aucun cookie ne figure dans le rapport. Playwright désactive le cache du navigateur quand il intercepte les requêtes. Le rapport indique cette condition de mesure. Le scénario n’effectue ni dépôt, ni modification métier, ni envoi. Les tests utilisent des sessions et des réponses fictives. Un essai avec Edge et un serveur HTTP fictif local a produit 300 lectures réussies, plus les trois lectures de préparation, uniquement en GET. Aucun test de charge hébergé n’a été lancé. Les temps de dépôt et les réceptions restent des mesures séparées.

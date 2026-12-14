@@ -1,0 +1,94 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { combineChunks, stringFromBase64URL } from "@supabase/ssr";
+import { chromium } from "playwright-core";
+import { contexteLecture, origineRecette } from "./41-42-prevol-cible.mjs";
+import { releverMesures, résumerMesures } from "./45-mesures.mjs";
+
+const sessionsAttendues = 20;
+class ErreurRecette extends Error {}
+
+export async function lireSessions(états, url) {
+  if (!Array.isArray(états) || états.length !== sessionsAttendues) throw new ErreurRecette("Vingt états Playwright de comptes fictifs sont requis.");
+  const identités = new Set();
+  const sessions = [];
+  for (const [index, état] of états.entries()) {
+    const cookies = état?.cookies?.filter((cookie) => /^(?:nova-session)(?:\.\d+)?$/.test(cookie.name) &&
+      cookie.domain === url.hostname && cookie.path === "/" && cookie.secure && cookie.httpOnly);
+    const cookie = (nom) => cookies?.find(({ name }) => name === nom)?.value ?? null;
+    let identité;
+    try {
+      const session = await combineChunks("nova-session", cookie);
+      const { access_token } = JSON.parse(session.startsWith("base64-") ? stringFromBase64URL(session.slice(7)) : session);
+      const { sub, exp } = JSON.parse(stringFromBase64URL(access_token.split(".")[1]));
+      if (typeof sub === "string" && sub.length && Number.isFinite(exp) && exp * 1000 > Date.now()) identité = sub;
+    } catch { /* Les valeurs de session restent privées, même si leur format est invalide. */ }
+    if (!identité || identités.has(identité)) throw new ErreurRecette(`Session ${index + 1} absente, expirée ou associée à un compte déjà fourni.`);
+    identités.add(identité);
+    sessions.push({ cookies, origins: [] });
+  }
+  return sessions;
+}
+
+export async function mesurerLectures(pages, url, référence) {
+  const liste = "/interne/demandes";
+  const cheminDétail = `${liste}/${référence}`;
+  const parcours = [
+    ["liste", liste, (page) => page.getByRole("table").locator("tbody tr").first()],
+    ["recherche", `${liste}?q=${référence}`, (page) => page.getByRole("table").getByRole("link", { name: référence, exact: true })],
+    ["détail", cheminDétail, (page) => page.getByRole("region", { name: "Dépôt original", exact: true })],
+  ];
+  const résultats = {};
+  for (const [nom, chemin, visible] of parcours) {
+    const lire = async (page) => {
+      const adresse = new URL(chemin, url);
+      const réponse = await page.goto(adresse.href, { waitUntil: "commit" });
+      if (réponse?.status() !== 200 || page.url() !== adresse.href) return "navigation inattendue";
+      await visible(page).waitFor();
+    };
+    try {
+      if (await lire(pages[0])) throw new Error();
+    } catch { throw new ErreurRecette(`Lecture de préparation impossible pour le parcours « ${nom} ». Vérifier la référence fictive et les accès.`); }
+    const mesures = await releverMesures(pages, lire);
+    résultats[nom] = { ...résumerMesures(mesures, 2000), mesures };
+  }
+  return résultats;
+}
+
+async function exécuter(adresse, référence, fichier) {
+  if (process.env.PWDEBUG || /\bpw\b|\*/.test(process.env.DEBUG ?? "")) {
+    throw new ErreurRecette("Désactiver le débogage Playwright avant de charger des sessions privées.");
+  }
+  let url;
+  try { url = origineRecette(adresse); }
+  catch { throw new ErreurRecette("Indiquer l’origine HTTPS de recette avec les certificats vérifiés."); }
+  if (!/^NS-[A-F0-9]{32}$/.test(référence ?? "") || !fichier) throw new ErreurRecette("Une référence fictive et un relevé de sessions sont requis.");
+  let états;
+  try { états = JSON.parse(await readFile(fichier, "utf8")); }
+  catch { throw new ErreurRecette("Le fichier privé de sessions Playwright est illisible."); }
+  const sessions = await lireSessions(états, url);
+  const navigateur = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    const pages = await Promise.all(sessions.map(async (storageState) => {
+      const contexte = await contexteLecture(navigateur, url, { storageState });
+      contexte.setDefaultTimeout(12_000);
+      contexte.setDefaultNavigationTimeout(12_000);
+      return contexte.newPage();
+    }));
+    const mesures = await mesurerLectures(pages, url, référence);
+    return { dateUTC: new Date().toISOString(), sessions: pages.length, cacheNavigateur: "désactivé par l’interception", mesures };
+  } finally { await navigateur.close(); }
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  try {
+    if (process.argv.length !== 5) throw new ErreurRecette("Usage : node tests/recette/45-lectures-cible.mjs ORIGINE RÉFÉRENCE FICHIER_SESSIONS.json");
+    const résultat = await exécuter(...process.argv.slice(2));
+    console.log(JSON.stringify(résultat, null, 2));
+    if (Object.values(résultat.mesures).some(({ sousLaCible }) => sousLaCible < 95)) process.exitCode = 1;
+  } catch (error) {
+    console.error(error instanceof ErreurRecette ? error.message : "La mesure navigateur a été interrompue.");
+    process.exitCode = 1;
+  }
+}

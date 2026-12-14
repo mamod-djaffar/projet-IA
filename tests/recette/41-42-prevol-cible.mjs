@@ -5,8 +5,10 @@ import { chromium } from "playwright-core";
 const délaiMs = 12_000;
 const redirections = [301, 302, 307, 308];
 
-function origine(entrée, local) {
-  const url = new URL(entrée);
+export function origineRecette(entrée, local = false) {
+  let url;
+  try { url = new URL(entrée); }
+  catch { throw new Error("Origine de recette invalide."); }
   const boucleLocale = url.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
   if ((local ? !boucleLocale : url.protocol !== "https:") || url.username || url.password ||
       url.pathname !== "/" || url.search || url.hash) {
@@ -18,6 +20,16 @@ function origine(entrée, local) {
   return url;
 }
 
+export async function contexteLecture(navigateur, url, options = {}) {
+  const contexte = await navigateur.newContext({ ...options, serviceWorkers: "block" });
+  await contexte.route("**/*", (requête) => {
+    const demande = requête.request();
+    return new URL(demande.url()).origin === url.origin && ["GET", "HEAD"].includes(demande.method())
+      ? requête.continue() : requête.abort();
+  });
+  return contexte;
+}
+
 function sansCache(response) {
   return response.headers.get("cache-control")?.split(",").some((valeur) => valeur.trim().toLowerCase() === "no-store") ?? false;
 }
@@ -25,12 +37,7 @@ function sansCache(response) {
 async function accèsSansSession(url) {
   const navigateur = await chromium.launch({ channel: "msedge", headless: true });
   try {
-    const contexte = await navigateur.newContext({ serviceWorkers: "block" });
-    await contexte.route("**/*", (requête) => {
-      const demande = requête.request();
-      return new URL(demande.url()).origin === url.origin && ["GET", "HEAD"].includes(demande.method())
-        ? requête.continue() : requête.abort();
-    });
+    const contexte = await contexteLecture(navigateur, url);
     const page = await contexte.newPage();
     await page.goto(new URL("/interne/demandes", url).href, { waitUntil: "domcontentloaded", timeout: délaiMs });
     await page.waitForURL((destination) => destination.origin === url.origin && destination.pathname === "/connexion",
@@ -41,12 +48,7 @@ async function accèsSansSession(url) {
 }
 
 export async function vérifierCible(entrée, { local = false, http = fetch, vérifierAccès = accèsSansSession } = {}) {
-  let url;
-  try { url = origine(entrée, local); }
-  catch (error) {
-    if (error instanceof TypeError) throw new Error("Origine de recette invalide.");
-    throw error;
-  }
+  const url = origineRecette(entrée, local);
   const résultats = [];
 
   async function relever(contrôle, test) {

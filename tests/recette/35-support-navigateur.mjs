@@ -14,6 +14,7 @@ import { avecBaseJetable, avecConnexionJetable, avecTlsJetable } from "./base-je
 import { attendreApplication } from "./attendre-next.mjs";
 import { exercerRelaisGuide } from "./46-relais-guide.mjs";
 import { avecRestaurationNative } from "./47-postgres-natif.mjs";
+import { passages as samples, chronométrer as time, mesurer as measure, résumerMesures as summarize } from "./45-mesures.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const previous = "support@example.test";
@@ -51,7 +52,6 @@ if (warmHttpTransport && !witnessListOnly) {
 }
 const people = 20;
 const requests = 10_000;
-const samples = 5;
 const users = loadTest ? Array.from({ length: people }, (_, i) => ({
   id: randomUUID(), email: `agent-${i}@example.test`, role: "collaborator", state: "active",
 })) : [
@@ -329,41 +329,6 @@ async function exerciseConfirmationFailure(origin, receiptPath, db) {
   );
   assert.deepEqual(proof, { tentatives: 1, envois: 0 });
   console.log("2.2 et 4.6 : échec définitif sur base fictive, 503 agrégé et signal vide transmis au relais simulé.");
-}
-
-async function time(action) {
-  const start = performance.now();
-  const failure = await action().catch((error) =>
-    error.name === "TimeoutError" ? "délai dépassé" : "parcours interrompu");
-  return failure ?? performance.now() - start;
-}
-
-async function measure(clients, action, targetMs, prepare = async () => {}) {
-  const groups = await Promise.all(clients.map(async (client, index) => {
-    const elapsed = [];
-    for (let i = 0; i < samples; i++) {
-      try {
-        await prepare(client);
-      } catch {
-        elapsed.push("préparation incomplète");
-        continue;
-      }
-      elapsed.push(await time(() => action(client, index)));
-    }
-    return elapsed;
-  }));
-  return summarize(groups.flat(), targetMs);
-}
-
-function summarize(attempts, targetMs) {
-  const values = attempts.filter((ms) => typeof ms === "number").sort((a, b) => a - b);
-  const failures = Object.create(null);
-  for (const attempt of attempts) {
-    if (typeof attempt === "string") failures[attempt] = (failures[attempt] ?? 0) + 1;
-  }
-  const p95 = values[Math.ceil(attempts.length * 0.95) - 1];
-  return { opérations: attempts.length, réussies: values.length, p95Ms: p95 === undefined ? null : Math.round(p95), cibleMs: targetMs,
-    sousLaCible: values.filter((ms) => ms < targetMs).length, échecs: failures };
 }
 
 const reference = "NS-" + "1".padStart(32, "0");

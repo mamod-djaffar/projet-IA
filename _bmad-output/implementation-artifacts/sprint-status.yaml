@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-14-2026 18:46
+last_updated: 12-14-2026 18:54
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -75,7 +75,7 @@ development_status:
   4-3-tester-les-limites-de-dépôt-et-de-connexion: done
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  # Optimisations locales validées. 400/400 requêtes HTTP, liste 96/100 sous 2 s. Calcul des délais testé. Affichage cible et heures Yahoo à relever.
+  # Optimisations locales validées. Calcul des délais et banc cible des trois lectures testés en simulation. Charge et heures Yahoo à mesurer.
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
   # Recette pédagogique validée. Migration appliquée. Terminal et relais simulé vérifiés. Journaux affinés pour distinguer la sonde du relais. Réceptions réelles et surveillance hébergée à valider.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
