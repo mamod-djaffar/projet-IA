@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-14-2026 18:35
+last_updated: 12-14-2026 18:46
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -67,9 +67,9 @@ development_status:
   epic-3-retrospective: optional
 
   epic-4: in-progress
-  # Compilation de production réussie sur copie locale. Publication et retour hébergés à exercer après accord.
+  # Production compilée localement et prévol en lecture seule vérifié sur le PC. Publication et retour hébergés à exercer après accord.
   4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: in-progress
-  # Quatre profils et retrait d’accès vérifiés dans Edge sur base fictive. HTTPS et isolement de l’hébergement à vérifier.
+  # Quatre profils et retrait d’accès vérifiés. Prévol local de confidentialité réussi dans Edge et sur les routes privées. HTTPS et isolement réels à vérifier.
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
   # C1–C3 couverts par les preuves Edge et SQL existantes. Proxy de la cible à vérifier au titre de P-1 avant ouverture réelle.
   4-3-tester-les-limites-de-dépôt-et-de-connexion: done
