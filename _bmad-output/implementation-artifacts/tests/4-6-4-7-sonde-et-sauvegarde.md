@@ -1,5 +1,19 @@
 # Nova Services — Préparation de la sonde, des sauvegardes et de la restauration
 
+| Story | Preuves acquises | Validation restante |
+|---|---|---|
+| 2.2 | Suivi fournisseur et rapprochement validés à l’écran. Migration de l’échec définitif appliquée et contrôlée. La route Nova a produit les états attendus sur base jetable avec un relais simulé. | Réception réelle de l’alerte et du rétablissement liés à l’échec définitif. |
+| 4.6 | Healthchecks a envoyé l’alerte aux deux boîtes sur la sonde fictive, en 7 min 30 s. La notification de rétablissement a aussi été reçue dans les deux boîtes. Le parcours de la route Nova est vérifié séparément avec un relais simulé. | Réception et délai via Nova, exercice d’incident et surveillance de l’hébergement, avec canal, responsable et suppléant désignés. |
+| 4.7 | Véritable export et chiffrement sur données fictives, inventaire lu par `pg_restore`. Le banc de reprise a éprouvé les retraits d’accès et la suppression. | Stockage protégé, deux points par jour, clés d’exploitation, restauration complète isolée et délais réels. |
+
+Le 14 décembre 2026, la restauration complète a aussi réussi entre deux instances natives PostgreSQL 18.7 isolées. Les clients `pg_dump`, `pg_dumpall`, `psql` et `pg_restore` ont réellement transféré la base et les rôles sans mots de passe. Le banc a vérifié une demande conservée, une suppression réappliquée, un compte désactivé, un rôle réduit, zéro réservation d’envoi incertain et la reprise du dépôt et du traitement. Le banc a pris environ 48 secondes. L’essai couvre la reprise locale en base. Les parcours à l’écran, le stockage, le chiffrement avec les clés retenues et les délais sur la cible restent à mesurer.
+
+Pour ce seul banc, `NOVA_RECETTE_PG_BIN` désigne le dossier de `initdb` et `pg_ctl`. Si les clients PostgreSQL de même version sont dans un autre dossier, l’indiquer par `NOVA_RECETTE_PG_CLIENT_BIN`. Les instances écoutent uniquement sur `127.0.0.1` et sont arrêtées à la fin de l’essai.
+
+```powershell
+node tests/recette/47-restauration.mjs
+```
+
 ## Sonde 4.6
 
 La migration `supabase/migrations/20261210012000_operational_health.sql` accorde au rôle `nova_operational_reader` une fonction agrégée. Ce rôle ne peut pas lire les demandes ni réserver un envoi. Sur l’environnement autorisé, créer un compte de connexion séparé membre de ce rôle. Renseigner `NOVA_MONITOR_DATABASE_URL` avec TLS vérifié, `NOVA_MONITOR_SECRET` avec un secret dédié et `NOVA_MONITOR_BACKUP_RECEIPT` avec le chemin du reçu de sauvegarde.
@@ -14,6 +28,86 @@ GRANT nova_operational_reader TO nova_operational_web;
 La tâche de surveillance prévue dans l’architecture exécute `node scripts/exploitation/sonder.mjs` toutes les cinq minutes avec `NOVA_MONITOR_ORIGIN` et le secret de la sonde. Elle appelle la route HTTPS `/api/exploitation/sante` en lecture. Un résultat normal donne `sonde.ok`. Une file en retard ou incertaine, un échec récent de sauvegarde, un reçu absent ou vieux de vingt-quatre heures ou davantage, une erreur de base ou une réponse indisponible donnent un code de sortie non nul et un événement sans données métier.
 
 Le responsable technique et son suppléant relient ce résultat au canal privé retenu après accord. Ils vérifient que le premier résultat d’erreur ouvre une alerte, que les répétitions d’un même incident rejoignent cette alerte et que le retour à l’état normal la clôt. Ils consignent l’heure de début de l’incident et celle de réception par l’un d’eux. Le numéro, l’identifiant du canal et les secrets restent dans l’exploitation privée. [Planification des tâches Scaleway](https://www.scaleway.com/en/docs/serverless-jobs/how-to/manage-job-triggers/)
+
+### Échec définitif d’un email ou expiration de la confirmation (2.2 et 4.6)
+
+Mamod a déjà appliqué et contrôlé `supabase/migrations/20261212090000_operational_confirmation_failures.sql` sur Supabase en recette. Le banc isolé installe lui-même les migrations dans sa base jetable. Les commandes ci-dessous conservent la procédure de mise en place pour un autre environnement.
+
+Dans le `psql` administrateur déjà connecté en TLS au projet de recette, vérifier les objets et le rôle. Les cinq colonnes suivantes doivent être vraies.
+
+```sql
+SELECT
+  to_regclass('nova.confirmation_alerts') IS NOT NULL AS alertes,
+  to_regclass('nova.confirmation_queue') IS NOT NULL
+    AND to_regclass('nova.confirmation_attempts') IS NOT NULL AS file,
+  to_regprocedure('nova.operational_queue_status()') IS NOT NULL AS fonction,
+  coalesce(has_function_privilege(
+    to_regrole('nova_operational_web')::oid,
+    to_regprocedure('nova.operational_queue_status()')::oid, 'EXECUTE'
+  ), false) AS acces_sonde,
+  to_regclass('nova.confirmation_alerts_by_terminal_date') IS NULL AS index_absent;
+```
+
+Si l’index existe, passer directement au contrôle après application. Les autres prérequis doivent être vrais avant l’exécution.
+
+```text
+\set ON_ERROR_STOP on
+\i 'C:/Users/arago/Desktop/projet-IA/supabase/migrations/20261212090000_operational_confirmation_failures.sql'
+```
+
+Dans le SQL Editor Supabase, lancer le même SELECT puis ouvrir le fichier SQL entier dans un nouvel onglet du projet de recette. Après l’exécution, attendre le `COMMIT` et vérifier en lecture seule.
+
+```sql
+SELECT
+  coalesce((
+    SELECT indisvalid FROM pg_catalog.pg_index
+    WHERE indexrelid = to_regclass('nova.confirmation_alerts_by_terminal_date')
+  ), false) AS index_pret,
+  coalesce(position(
+    'THEN ''echec''' IN pg_get_functiondef(to_regprocedure('nova.operational_queue_status()'))
+  ) > 0, false) AS fonction_mise_a_jour,
+  has_function_privilege(
+    'nova_operational_web', 'nova.operational_queue_status()', 'EXECUTE'
+  ) AS sonde_autorisee;
+```
+
+Attendu sur le projet de recette doté de `nova_operational_web` : `t | t | t`. Une alerte d’échec définitif ou d’expiration enregistrée depuis moins de quinze minutes produit l’état agrégé `echec` et une réponse HTTP `503`, sauf si un état incertain est déjà prioritaire. Cette fenêtre couvre les passages de la sonde prévue toutes les cinq minutes. L’alerte interne reste dans l’historique après la fin de la fenêtre. La sonde ne transmet ni référence ni adresse au canal. La fin du signal renseigne l’état agrégé et ne prouve pas qu’un email en échec a été livré.
+
+Mamod confirme l’application de cette migration sur Supabase en recette et la conformité des contrôles. Cette preuve est acquise. La recette guidée ci-dessous utilise sa propre base jetable.
+
+Sur l’environnement isolé, provoquer un résultat définitif fictif avec le transport d’envoi coupé, puis vérifier `503` et `file: echec`, l’arrivée de l’alerte privée et l’historique administrateur. Choisir un moment où la sonde et le canal sont normaux avant l’exercice pour distinguer cette alerte des alertes précédentes. La recette pédagogique Healthchecks sur sonde fictive couvre la réception du signal générique. Il reste à observer l’alerte déclenchée depuis la véritable route Nova sur l’environnement retenu.
+
+Preuve locale sur base fictive, application Next.js et relais simulé le 12 décembre 2026. La route a renvoyé `503` avec `file: echec`, puis le relais a reçu un signal sans corps ni en-tête d’autorisation. La tentative fictive n’avait aucun identifiant de prestataire. Le banc SQL confirme aussi une alerte en cas d’expiration, la conservation de la trace après quinze minutes et le cloisonnement des droits du rôle opérationnel.
+
+```powershell
+node tests/recette/35-support-navigateur.mjs --sonde-echec-email
+```
+
+#### Contrôle de la vraie sonde et recette guidée
+
+`node --env-file=.env.local scripts/exploitation/sonder.mjs --verifier-sonde` lit la route Nova sans signaler au relais. Attendu avant de raccorder la surveillance continue : `sonde.ok`, file et sauvegarde à `ok`. Sur le projet local connecté à Supabase, la sonde a renvoyé `retard` et `indisponible` lors du contrôle du 12 décembre. Garder le contrôle de surveillance continue en pause jusqu’au retour à un état sain. Le reçu de sauvegarde doit provenir d’une sauvegarde vérifiée.
+
+Depuis la racine du dépôt, lancer la recette dans un seul PowerShell. Le script utilise le contrôle **Hobbyist dédié à la recette**. Il ouvre la vraie route Nova sur une copie locale et une base jetable. Les emails de confirmation et de compte sont désactivés.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\recette\46-recette-alertes.ps1
+```
+
+Saisir l’URL UUID privée en mode masqué. Le script prépare l’origine et le secret fictifs, transmet les signaux `ok → echec → ok` et ferme son serveur de recette. À chacune des deux demandes, saisir `2` pour Proton et Yahoo, `P` pour Proton seul, `Y` pour Yahoo seul ou `0` si aucun message n’est arrivé. Le relevé indique l’heure de départ UTC et le délai jusqu’à la confirmation, qui donne une borne haute du délai de réception si les deux boîtes sont confirmées. La cible est de quinze minutes. L’URL reste en mémoire pendant la séance et le fichier `.env.local` reste intact.
+
+Le premier signal sain reprend un contrôle en pause si le réglage de reprise automatique est actif. Après la séance, remettre le contrôle en pause depuis le tableau de bord. L’URL de signal ne donne pas le droit de mettre le contrôle en pause avec l’API de gestion. [Reprise après un signal](https://healthchecks.io/docs/configuring_checks/#filtering-rules) · [API de gestion](https://healthchecks.io/docs/api/#pause-monitoring-of-a-check)
+
+Le 12 décembre 2026 à 19 h 47, Next.js a démarré. Le journal des phases s’est arrêté 90 secondes plus tard à `banc.demarrage.echec`, avant la création du reçu fictif et avant le premier signal Healthchecks. Le journal Next.js du même banc répète `support.lecture.echec`. Le démarrage attendait le formulaire public et son contact de support. L’historique PowerShell montre un réglage `PGSSLMODE` imposant TLS avant les deux lancements de la recette. Ce réglage était transmis au banc. La reproduction sur la base jetable, avec TLS exigé, confirme le refus PostgreSQL `The server does not support SSL connections`. Les journaux du lancement initial masquent l’erreur PostgreSQL détaillée.
+
+Le serveur jetable écarte les variables PostgreSQL héritées et utilise les connexions configurées par le banc. Pour cet exercice, le démarrage vérifie directement la route de la sonde par son refus HTTP 404 sans secret, puis la phase saine vérifie la connexion réelle à la base jetable avant le premier signal. Le délai de démarrage reste borné à 90 secondes. Le journal `nova-recette-alertes-*.log` commence avant la saisie masquée et conserve uniquement des heures et des noms de phases. En cas d’échec, PowerShell affiche son chemin dans le dossier temporaire Windows.
+
+La recette guidée transmet l’état qu’elle vient de vérifier. Elle ne relit plus la sonde entre la vérification et le signal. Les tests simulent les trois phases et un code HTTP contredisant l’état annoncé. La réception réelle reste à vérifier.
+
+Après correction, le parcours PowerShell complet a réussi avec Node.js 26.13.1 et un réglage PostgreSQL exigeant TLS dans le terminal parent. La vérification a observé une seule saisie masquée, les signaux normal → échec → rétablissement dans cet ordre, deux confirmations simulées et l’absence du secret dans la sortie et le journal. Le relais Healthchecks était simulé. Les réceptions réelles restent à relever. La migration Supabase déjà contrôlée reste acquise.
+
+Le 14 décembre 2026, Mamod a signalé un nouvel échec. Les journaux du terminal VS Code et son stockage local n’exposaient pas la sortie de cet essai. Le dernier journal de recette identifiable restait celui du 12 décembre à 19 h 47. La cause du nouvel échec reste indéterminée. Les traces distinguent désormais la préparation PowerShell, la réponse de la sonde, la transmission au relais et l’attente des confirmations. Les deux dépendances de la base jetable sont installées avec les dépendances de développement du projet. Si elles manquent, le script l’indique avant de demander l’URL. Le parcours a été rejoué dans un terminal Windows ConPTY, comme celui de VS Code, avec la vraie saisie masquée et les deux réponses interactives. Le relais était simulé. Le point public de Healthchecks répond depuis le PC, sans appel au contrôle privé ni notification envoyée.
+
+Une fois l’application de recette connectée à Supabase saine, reprendre la tâche Windows documentée avec l’origine et le secret **de cette application**, à la place des valeurs fictives, et l’URL Hobbyist. Tester une première exécution manuelle, puis vérifier que le Planificateur la relance toutes les cinq minutes. Le choix du montage permanent reste distinct. [Configuration Windows et confidentialité](4-6-4-8-recette-avant-ouverture.md)
 
 ## Sauvegarde 4.7
 
@@ -61,6 +155,8 @@ age --decrypt -i "$CLE_PRIVEE_RESTAURATION" base.dump.age |
 - Le banc de restauration a réappliqué une suppression, une désactivation et une réduction de rôle. Il a vérifié le dépôt et le traitement après reprise. Les preuves d’un espace Scaleway réel, du chiffrement avec les clés retenues et de la restauration hébergée restent à recueillir.
 - Le 12 décembre 2026, le script de sauvegarde a utilisé le véritable exécutable `age` 1.4.0, contrôlé par l’empreinte officielle GitHub. Les exports et le stockage étaient simulés. L’empreinte de l’archive concorde avec le reçu. Les deux fichiers chiffrés ont rendu exactement leurs contenus fictifs avec la bonne clé et ont refusé une autre clé. Les clés ont été créées pour le test et retirées avec le dossier temporaire. [Distribution age](https://github.com/FiloSottile/age/releases/tag/v1.4.0)
 - Le contrôle préalable a accepté l’archive fictive valide et refusé une empreinte différente, une autre clé et une archive à laquelle il manque un membre. Le chiffrement utilisait le véritable exécutable `age`. La lecture de l’inventaire par `pg_restore` était simulée pour le banc. La preuve avec un export PostgreSQL réel reste à recueillir sur l’environnement isolé.
+- Le 12 décembre 2026, `pg_dump` 18.7 a atteint la base jetable, qui annonce PostgreSQL 19.0, puis a refusé la différence de version. Cet essai n’a produit aucune archive. Reprendre le contrôle d’un export réel avec un client de la même version majeure que la base de l’environnement isolé.
+- Le 14 décembre 2026, un banc jetable PostgreSQL 17.5 a permis de produire un véritable export avec `pg_dump` 18.7 et un export des rôles sans mots de passe avec `pg_dumpall`. L’inventaire contient les demandes et les comptes. Le script de vérification a accepté l’archive réellement chiffrée avec `age` et l’a lue avec le véritable `pg_restore`. La tentative de restauration complète dans une seconde base jetable a été interrompue par une erreur interne du moteur local. Le stockage, la restauration complète et les délais restent à vérifier sur l’environnement isolé retenu.
 
 Pour rejouer uniquement la preuve du chiffrement avec une copie portable de `age`, renseigner le dossier des deux exécutables, puis préciser Git Bash sous Windows.
 

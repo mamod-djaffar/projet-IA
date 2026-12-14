@@ -2,7 +2,7 @@ import "server-only";
 import { open } from "node:fs/promises";
 import { databasePool } from "@/lib/database/pool";
 
-type Queue = "ok" | "retard" | "incertain";
+type Queue = "ok" | "retard" | "incertain" | "echec";
 const absent = { état: "indisponible", point: null } as const;
 
 function instant(value: unknown) {
@@ -54,7 +54,7 @@ async function readQueue() {
     "SELECT nova.operational_queue_status() AS file",
   );
   const état = row?.file;
-  if (état !== "ok" && état !== "retard" && état !== "incertain") return "indisponible";
+  if (état !== "ok" && état !== "retard" && état !== "incertain" && état !== "echec") return "indisponible";
   return état;
 }
 

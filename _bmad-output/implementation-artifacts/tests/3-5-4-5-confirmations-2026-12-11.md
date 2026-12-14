@@ -25,4 +25,12 @@ Le délai du dépôt jusqu’à l’acceptation par le serveur destinataire va d
 
 1. Relever les heures dans les messages déjà reçus pour mesurer la cible de cinq minutes. Si l’affichage arrondit à la minute près du seuil, utiliser l’heure de réception dans les détails du message. Garder les adresses et les en-têtes complets dans la boîte.
 
+Le calcul se fait localement avec un fichier CSV contenant seulement `reference;reception`, puis une référence connue et son heure de réception par ligne. Indiquer la date, les secondes et le fuseau, au format `AAAA-MM-JJTHH:MM:SS+01:00` pour Paris en décembre. Utiliser l’heure de réception de Yahoo dans le message, y compris si celui-ci est arrivé dans les indésirables. Garder le fichier hors du dépôt.
+
+```powershell
+node tests/recette/45-delais-reception.mjs "$env:TEMP\nova-receptions-yahoo.csv"
+```
+
+Le rapport associe les trois heures et calcule le délai depuis le dépôt. À exactement cinq minutes, la cible de moins de cinq minutes est dépassée. Si une heure à la seconde ne permet pas de trancher, le rapport demande une mesure plus précise. Une heure manquante reste visible. Aucun email n’est envoyé et le script ne se connecte ni à Yahoo, ni à TEM, ni à Supabase.
+
 Le suivi de ces mêmes références peut être consulté à nouveau, en lecture seule, avec `node --env-file=.env.local tests/recette/confirmation-email.mjs --suivre NS-REFERENCE`.

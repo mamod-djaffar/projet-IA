@@ -31,6 +31,7 @@ test("La sonde consulte uniquement l’état agrégé et ne divulgue pas d’err
     await writeFile(path, JSON.stringify(receipt));
     let queries = 0;
     let failure = false;
+    let queueState = "ok";
     const status = loadModule("lib/operations/status", { NOVA_MONITOR_BACKUP_RECEIPT: path }, {
       "server-only": {},
       "@/lib/database/pool": { databasePool: (usage) => {
@@ -39,7 +40,7 @@ test("La sonde consulte uniquement l’état agrégé et ne divulgue pas d’err
           assert.equal(sql, "SELECT nova.operational_queue_status() AS file");
           queries++;
           if (failure) throw new Error("credential-test à ne pas exposer");
-          return { rows: [{ file: "ok" }] };
+          return { rows: [{ file: queueState }] };
         } };
       } },
     });
@@ -61,6 +62,11 @@ test("La sonde consulte uniquement l’état agrégé et ne divulgue pas d’err
     assert.equal(ok.status, 200);
     assert.equal(ok.headers.get("Cache-Control"), "no-store");
     assert.deepEqual(await ok.json(), { file: "ok", sauvegarde: { état: "ok", point: receipt.pointAt } });
+    queueState = "echec";
+    const confirmationFailed = await GET(request(secret));
+    assert.equal(confirmationFailed.status, 503);
+    assert.deepEqual(await confirmationFailed.json(), { file: "echec", sauvegarde: { état: "ok", point: receipt.pointAt } });
+    queueState = "ok";
     const failed = new Date(Date.parse(receipt.verifiedAt) + 1).toISOString();
     await writeFile(`${path}.failure`, JSON.stringify({ failedAt: failed }));
     const backupFailed = await GET(request(secret));
@@ -72,7 +78,7 @@ test("La sonde consulte uniquement l’état agrégé et ne divulgue pas d’err
     const down = await GET(request(secret));
     assert.equal(down.status, 503);
     assert.doesNotMatch(await down.text(), /credential-test/);
-    assert.equal(queries, 4);
+    assert.equal(queries, 5);
   } finally {
     if (dirname(directory) === resolve(tmpdir())) await rm(directory, { recursive: true, force: true });
   }

@@ -1,14 +1,39 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { mesurerEtSignaler } from "../scripts/exploitation/etat-sonde.mjs";
+import { exercerRelaisGuide } from "./recette/46-relais-guide.mjs";
+import { attendreApplication } from "./recette/attendre-next.mjs";
 
 const config = {
   NOVA_MONITOR_ORIGIN: "https://nova.example.test",
   NOVA_MONITOR_SECRET: "secret-fictif-de-la-sonde".repeat(2),
   NOVA_MONITOR_HEARTBEAT_URL: "https://hc-ping.com/a6d7735a-8e04-4db4-b0af-2d12ace41e13",
 };
+
+test("Le démarrage tolère une réponse dont les en-têtes arrivent avant le corps", async () => {
+  let retries = 0;
+  const server = createServer((request, response) => {
+    response.writeHead(200).flushHeaders();
+    if (request.url === "/reprise" && ++retries > 1) response.end("support@example.test");
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const controller = new AbortController();
+    const first = await fetch(origin, { signal: controller.signal }).catch(() => null);
+    assert.ok(first?.ok, "L’ancienne lecture recevait les en-têtes");
+    controller.abort();
+    await assert.rejects(first.text(), { name: "AbortError" });
+    await attendreApplication(origin + "/reprise", (response, body) => response.ok && body.includes("support@example.test"), { exitCode: null }, {
+      requestMs: 200, retryMs: 5, budgetMs: 5000,
+    });
+    assert.equal(retries, 2);
+  } finally { server.closeAllConnections(); await new Promise((done) => server.close(done)); }
+});
 
 test("Le contrôle de configuration affiche seulement les résultats et accepte uniquement le relais prévu", () => {
   const command = fileURLToPath(new URL("../scripts/exploitation/sonder.mjs", import.meta.url));
@@ -40,11 +65,15 @@ test("Échec, échec répété et retour à la normale émettent uniquement le s
     assert.equal(request.method, "POST");
     assert.equal(request.body, undefined);
     assert.equal(request.headers, undefined);
-    return new Response(null, { status: 200 });
+    return new Response("OK", { status: 200 });
   };
   for (let i = 0; i < 2; i++) {
     assert.equal((await mesurerEtSignaler(config, mock)).healthy, false);
   }
+  state = "echec";
+  const confirmationFailed = await mesurerEtSignaler(config, mock);
+  assert.equal(confirmationFailed.healthy, false);
+  assert.equal(confirmationFailed.journal.file, "echec");
   state = "ok";
   backup = "echec";
   const failed = await mesurerEtSignaler(config, mock);
@@ -58,8 +87,82 @@ test("Échec, échec répété et retour à la normale émettent uniquement le s
     config.NOVA_MONITOR_HEARTBEAT_URL + "/fail",
     config.NOVA_MONITOR_HEARTBEAT_URL + "/fail",
     config.NOVA_MONITOR_HEARTBEAT_URL + "/fail",
+    config.NOVA_MONITOR_HEARTBEAT_URL + "/fail",
     config.NOVA_MONITOR_HEARTBEAT_URL,
   ]);
+});
+
+test("La recette guidée émet une seule panne et distingue les confirmations humaines", async () => {
+  const signals = [];
+  const phases = [];
+  let state = "ok";
+  const http = async (url, request) => {
+    if (url.hostname === "nova.example.test") {
+      return Response.json({ file: state, sauvegarde: { état: "ok" } }, { status: state === "ok" ? 200 : 503 });
+    }
+    signals.push(url.pathname.endsWith("/fail") ? "echec" : "ok");
+    assert.equal(request.body, undefined);
+    assert.equal(request.headers, undefined);
+    return new Response("OK", { status: 200 });
+  };
+  const result = await exercerRelaisGuide({
+    env: config, http, trace: (phase) => phases.push(phase),
+    provoquer: async () => { state = "echec"; return "id-fictif"; },
+    retablir: async (id) => { assert.equal(id, "id-fictif"); state = "ok"; },
+    confirmer: async (phase) => phase === "alerte" ? ["Proton", "Yahoo"] : ["Proton"],
+  });
+  assert.deepEqual(signals, ["ok", "echec", "ok"]);
+  assert.deepEqual(phases, ["initial.sonde", "initial.relais", "incident.sonde", "incident.relais",
+    "retablissement.sonde", "retablissement.relais"]);
+  assert.deepEqual(result.alerte, ["Proton", "Yahoo"]);
+  assert.deepEqual(result.rétablissement, ["Proton"]);
+
+  const ignored = await mesurerEtSignaler(config, async (url) => url.hostname === "nova.example.test"
+    ? Response.json({ file: "ok", sauvegarde: { état: "ok" } })
+    : new Response("rate limited", { status: 200 }));
+  assert.equal(ignored.healthy, false);
+  assert.equal(ignored.journal.signal, "indisponible");
+});
+
+test("Le journal distingue une sonde indisponible d’un relais qui ignore le signal", async () => {
+  for (const sondeDisponible of [false, true]) {
+    const phases = [];
+    const http = async (url) => url.hostname === "nova.example.test"
+      ? Response.json({ file: "ok", sauvegarde: { état: "ok" } }, { status: sondeDisponible ? 200 : 502 })
+      : new Response("not found");
+    await assert.rejects(exercerRelaisGuide({ env: config, http, trace: (phase) => phases.push(phase) }),
+      sondeDisponible ? /signal ok.*accepté/ : /sonde.*état attendu/);
+    assert.deepEqual(phases, sondeDisponible ? ["initial.sonde", "initial.relais"] : ["initial.sonde"]);
+  }
+});
+
+test("Le relais envoie l’état effectivement vérifié pour chaque phase", async () => {
+  let consultations = 0;
+  let file = "ok";
+  const signaux = [];
+  await exercerRelaisGuide({
+    env: config,
+    http: async (url) => {
+      if (url.hostname === "nova.example.test") {
+        consultations++;
+        return Response.json({ file, sauvegarde: { état: "ok" } }, { status: file === "ok" ? 200 : 503 });
+      }
+      signaux.push(url.pathname.endsWith("/fail") ? "echec" : "ok");
+      return new Response("OK");
+    },
+    provoquer: async () => { file = "echec"; },
+    retablir: async () => { file = "ok"; },
+    confirmer: async () => [],
+  });
+  assert.equal(consultations, 3);
+  assert.deepEqual(signaux, ["ok", "echec", "ok"]);
+});
+
+test("Le relais refuse un état sain contredit par le code HTTP de la sonde", async () => {
+  await assert.rejects(exercerRelaisGuide({ env: config, http: async (url) => {
+    assert.equal(url.hostname, "nova.example.test");
+    return Response.json({ file: "ok", sauvegarde: { état: "ok" } }, { status: 503 });
+  } }), /sonde.*état attendu/);
 });
 
 test("Une panne de sonde signale un échec et un refus du canal reste visible sans secret", async () => {

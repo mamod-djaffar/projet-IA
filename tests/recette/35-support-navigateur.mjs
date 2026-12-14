@@ -2,21 +2,40 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { appendFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
-import { setTimeout as pause } from "node:timers/promises";
+import { createInterface } from "node:readline/promises";
 import { stringToBase64URL } from "@supabase/ssr";
 import { chromium } from "playwright-core";
+import { mesurerEtSignaler, verifierConfigurationAlerte } from "../../scripts/exploitation/etat-sonde.mjs";
 import { avecBaseJetable, avecConnexionJetable, avecTlsJetable } from "./base-jetable.mjs";
+import { attendreApplication } from "./attendre-next.mjs";
+import { exercerRelaisGuide } from "./46-relais-guide.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const previous = "support@example.test";
 const updated = "nouveau-support@example.test";
 const password = "Mot-de-passe-fictif-uniquement";
 const monitorSecret = "secret-de-surveillance-fictif-uniquement";
+const healthPath = "/api/exploitation/sante";
 const loadTest = process.argv[2] === "--charge";
 const challengeNotice = process.argv[2] === "--notice-challenge";
+const pilotIntake = process.argv[2] === "--reprise-pilote";
+const confirmationFailure = process.argv[2] === "--sonde-echec-email";
+const interactiveProbe = confirmationFailure && process.argv.includes("--interactif");
+const guidedProbe = confirmationFailure && process.argv.includes("--guide-healthchecks");
+const traceFile = guidedProbe && process.env.NOVA_RECETTE_ALERTES_TRACE;
+function trace(phase) {
+  if (traceFile) appendFileSync(traceFile, JSON.stringify({ utc: new Date().toISOString(), phase }) + "\n");
+}
+if (process.argv.includes("--interactif") && !confirmationFailure) {
+  throw new Error("L’option --interactif s’utilise avec --sonde-echec-email.");
+}
+if (process.argv.includes("--guide-healthchecks") && (!confirmationFailure || interactiveProbe)) {
+  throw new Error("L’option --guide-healthchecks s’utilise avec --sonde-echec-email seul.");
+}
 const production = loadTest && process.argv.includes("--production");
 const screenLoad = loadTest && process.argv.includes("--ecran");
 const screenWitness = loadTest && process.argv.includes("--ecran-temoin");
@@ -39,12 +58,19 @@ const users = loadTest ? Array.from({ length: people }, (_, i) => ({
   { id: randomUUID(), email: "inactif@example.test", role: "collaborator", state: "disabled" },
 ];
 
-async function fillDeposit(page, subject, description) {
+async function fillDeposit(page, subject, description, { name = "Visiteur fictif", email = "visiteur@example.test", phone = "0100000000" } = {}) {
   for (const [label, value] of [
-    ["Nom", "Visiteur fictif"], ["Adresse email", "visiteur@example.test"], ["Téléphone", "0100000000"],
+    ["Nom", name], ["Adresse email", email], ["Téléphone", phone],
     ["Objet", subject], ["Description", description],
   ]) await page.getByLabel(label, { exact: true }).fill(value);
   await page.getByLabel("Catégorie", { exact: true }).selectOption("informations");
+}
+
+async function signIn(page, origin, user) {
+  await page.goto(origin + "/connexion");
+  await page.getByLabel("Adresse email", { exact: true }).fill(user.email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
 }
 
 function fakeAuth() {
@@ -107,7 +133,7 @@ async function application(dbUrl, authPort, run) {
     return url.href;
   }
   const env = Object.fromEntries(Object.entries(process.env)
-    .filter(([name]) => !/^(?:NOVA_|NEXT_|NODE_ENV|NODE_OPTIONS)/i.test(name)));
+    .filter(([name]) => !/^(?:NOVA_|NEXT_|NODE_ENV$|NODE_OPTIONS$|PG)/i.test(name)));
   const nextCli = "node_modules/next/dist/bin/next";
   const options = { cwd: copy, windowsHide: true, env: { ...env, NEXT_TELEMETRY_DISABLED: "1",
       NOVA_DEPOSIT_DATABASE_URL: connection("recette_deposit"),
@@ -130,12 +156,20 @@ async function application(dbUrl, authPort, run) {
   server.stdout.pipe(process.stdout);
   server.stderr.pipe(process.stderr);
   try {
-    for (let tries = 0; ; tries++) {
-      if (server.exitCode !== null || tries === 60) throw new Error("Next.js de recette indisponible.");
-      const response = await fetch(origin, { signal: AbortSignal.timeout(2500) }).catch(() => null);
-      if (response?.ok && (await response.text()).includes(previous)) break;
-      await pause(500);
+    trace("banc.demarrage");
+    try {
+      if (confirmationFailure) {
+        // Le refus sans secret identifie la route de la sonde sans ouvrir le formulaire public.
+        await attendreApplication(origin + healthPath,
+          (response, body) => response.status === 404 && response.headers.get("cache-control") === "no-store" && body === "", server);
+      } else {
+        await attendreApplication(origin, (response, body) => response.ok && body.includes(previous), server);
+      }
+    } catch (error) {
+      trace("banc.demarrage.echec");
+      throw error;
     }
+    trace("banc.pret");
     await run(origin, receiptPath);
   } finally {
     if (server.pid && server.exitCode === null) {
@@ -156,7 +190,7 @@ async function application(dbUrl, authPort, run) {
 }
 
 async function exerciseProbe(origin, receiptPath) {
-  const endpoint = origin + "/api/exploitation/sante";
+  const endpoint = origin + healthPath;
   const headers = { Authorization: `Bearer ${monitorSecret}` };
   const read = () => fetch(endpoint, { headers, signal: AbortSignal.timeout(15000) });
   const pointAt = new Date(Date.now() - 3_600_000).toISOString();
@@ -174,6 +208,125 @@ async function exerciseProbe(origin, receiptPath) {
   assert.equal((await read()).status, 200);
   await rm(receiptPath + ".failure");
   console.log("4.6 : la sonde HTTP refuse sans secret et suit un échec puis un rétablissement de sauvegarde sur base fictive.");
+}
+
+async function recordFixtureConfirmationFailure(db) {
+  const recipient = "sonde@example.test";
+  const { rows: [{ result }] } = await db.query(`
+    SELECT nova.submit_request($1, 'sonde-echec', 'informations', 'Visiteur fictif', $2,
+      '0100000000', 'Sonde fictive', 'Données fictives') AS result
+  `, [randomUUID(), recipient]);
+  const { rows: [{ attempt_id: id }] } = await db.query(
+    "SELECT attempt_id FROM nova.reserve_confirmation($1, $2)", [recipient, result.reference],
+  );
+  await db.query("SELECT nova.finish_confirmation($1, 'failed', NULL)", [id]);
+  return result.reference;
+}
+
+function endFixtureAlert(db, reference) {
+  return db.query(`UPDATE nova.confirmation_alerts SET created_at = now() - interval '16 minutes'
+    WHERE request_reference = $1 AND reason = 'failed'`, [reference]);
+}
+
+async function exerciseGuidedConfirmationFailure(origin, db) {
+  trace("sonde.demarrage");
+  const env = {
+    NOVA_MONITOR_ORIGIN: origin, NOVA_MONITOR_SECRET: monitorSecret,
+    NOVA_MONITOR_HEARTBEAT_URL: process.env.NOVA_RECETTE_HEALTHCHECKS_URL,
+  };
+  if (!verifierConfigurationAlerte(env).relais) throw new Error("URL privée Healthchecks de recette invalide.");
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  const interruption = new AbortController();
+  const arrêter = () => interruption.abort();
+  process.once("SIGINT", arrêter);
+  terminal.on("SIGINT", arrêter);
+  async function confirmer(phase) {
+    trace(phase === "alerte" ? "confirmation.alerte" : "confirmation.retablissement");
+    const délai = AbortSignal.timeout((phase === "alerte" ? 15 : 8) * 60_000);
+    const signal = AbortSignal.any([interruption.signal, délai]);
+    while (true) {
+      const réponse = await terminal.question(
+        `Signal ${phase} accepté. Lorsque la réception est vérifiée, saisir 2 (Proton et Yahoo), P, Y ou 0 (aucune) : `, { signal },
+      ).catch((error) => {
+        if (délai.aborted && !interruption.signal.aborted) return "0";
+        throw error;
+      });
+      switch (réponse.trim().toUpperCase()) {
+        case "2": return ["Proton", "Yahoo"];
+        case "P": return ["Proton"];
+        case "Y": return ["Yahoo"];
+        case "0": return [];
+        default: console.log("Réponse attendue : 2, P, Y ou 0.");
+      }
+    }
+  }
+  try {
+    const result = await exercerRelaisGuide({
+      env, confirmer, provoquer: () => recordFixtureConfirmationFailure(db),
+      retablir: (reference) => endFixtureAlert(db, reference), trace,
+    });
+    console.log(JSON.stringify(result, null, 2));
+    if (result.alerte.length !== 2 || result.rétablissement.length !== 2 || result.délaiConfirmationMs >= 900_000) {
+      console.error("La recette n’a pas confirmé les deux réceptions et le délai d’alerte sous 15 minutes.");
+      process.exitCode = 1;
+    }
+    trace(process.exitCode ? "recette.non_confirmee" : "recette.confirmee");
+  } catch (error) {
+    trace("recette.echec");
+    throw error;
+  } finally {
+    process.off("SIGINT", arrêter);
+    terminal.close();
+    console.log("Mettre le contrôle Healthchecks en pause dans le tableau de bord.");
+  }
+}
+
+async function exerciseConfirmationFailure(origin, receiptPath, db) {
+  const pointAt = new Date(Date.now() - 3_600_000).toISOString();
+  await writeFile(receiptPath, JSON.stringify({ pointAt, verifiedAt: new Date().toISOString() }));
+  if (guidedProbe) return exerciseGuidedConfirmationFailure(origin, db);
+  if (interactiveProbe) {
+    const terminal = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      console.log(`Nova de recette : ${origin}`);
+      console.log(`Secret de sonde fictif : ${monitorSecret}`);
+      await terminal.question("Phase saine. Signalez Up, puis Entrée pour simuler un échec définitif. ");
+      const reference = await recordFixtureConfirmationFailure(db);
+      await terminal.question("Phase échec. Signalez Down et relevez les alertes, puis Entrée pour terminer la fenêtre fictive. ");
+      await endFixtureAlert(db, reference);
+      await terminal.question("Phase rétablie. Signalez Up et relevez les deux notifications, puis Entrée pour fermer la recette. ");
+      return;
+    } finally { terminal.close(); }
+  }
+  await recordFixtureConfirmationFailure(db);
+
+  const heartbeat = "https://hc-ping.com/a6d7735a-8e04-4db4-b0af-2d12ace41e13";
+  let signals = 0;
+  const testResult = await mesurerEtSignaler({
+    NOVA_MONITOR_ORIGIN: origin, NOVA_MONITOR_SECRET: monitorSecret, NOVA_MONITOR_HEARTBEAT_URL: heartbeat,
+  }, async (url, request) => {
+    if (url.origin === origin) {
+      const response = await fetch(url, request);
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.clone().json(), { file: "echec", sauvegarde: { état: "ok", point: pointAt } });
+      return response;
+    }
+    assert.equal(url.href, heartbeat + "/fail");
+    assert.equal(request.method, "POST");
+    assert.equal(request.headers, undefined);
+    assert.equal(request.body, undefined);
+    signals++;
+    return new Response("OK", { status: 200 });
+  });
+  assert.equal(signals, 1);
+  assert.deepEqual(testResult, { healthy: false, journal: {
+    événement: "sonde.alerte", file: "echec", sauvegarde: "ok", signal: "transmis",
+  } });
+  const { rows: [proof] } = await db.query(
+    "SELECT count(*)::int AS tentatives, count(provider_id)::int AS envois FROM nova.confirmation_attempts",
+  );
+  assert.deepEqual(proof, { tentatives: 1, envois: 0 });
+  console.log("2.2 et 4.6 : échec définitif sur base fictive, 503 agrégé et signal vide transmis au relais simulé.");
 }
 
 async function time(action) {
@@ -363,6 +516,43 @@ async function exerciseChallengeNotice(origin) {
   } finally { await browser.close(); }
 }
 
+async function exercisePilotIntake(origin) {
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    const form = await browser.newPage();
+    const agent = await browser.newPage();
+    await signIn(agent, origin, users[1]);
+    await agent.waitForURL("**/interne/demandes");
+    const references = new Set();
+    for (const [canal, contact] of [
+      ["appel", { name: "Contact fictif Appel", email: "appel@example.test", phone: "0100000001" }],
+      ["email", { name: "Contact fictif Email", email: "email@example.test", phone: "0100000002" }],
+    ]) {
+      const subject = `Retranscription fictive par ${canal}`;
+      await form.goto(origin);
+      await fillDeposit(form, subject, "Contenu fictif pour l’exercice de reprise", contact);
+      const result = form.waitForResponse((response) => new URL(response.url()).pathname === "/api/demandes" && response.request().method() === "POST");
+      await form.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+      const response = await result;
+      assert.equal(response.status(), 200);
+      const { reference } = await response.json();
+      assert.match(reference, /^NS-[A-F0-9]{32}$/);
+      await form.getByRole("heading", { name: "Votre demande est enregistrée", exact: true }).waitFor();
+      await form.getByText(reference, { exact: true }).waitFor();
+      references.add(reference);
+
+      await agent.goto(origin + "/interne/demandes");
+      await agent.getByRole("searchbox", { name: "Référence, objet ou nom", exact: true }).fill(reference);
+      await agent.getByRole("button", { name: "Rechercher", exact: true }).click();
+      await agent.getByRole("link", { name: reference, exact: true }).click();
+      const detail = agent.getByRole("region", { name: "Dépôt original", exact: true });
+      for (const value of [...Object.values(contact), subject]) await detail.getByText(value, { exact: true }).waitFor();
+    }
+    assert.equal(references.size, 2);
+    console.log("4.9 : appel et email fictifs retranscrits, références distinctes retrouvées avec les coordonnées obligatoires.");
+  } finally { await browser.close(); }
+}
+
 await avecBaseJetable(async (db) => {
   for (const user of users) {
     await db.query("INSERT INTO auth.users(id, email) VALUES ($1, $2)", [user.id, user.email]);
@@ -386,6 +576,8 @@ await avecBaseJetable(async (db) => {
     await connect(db, (dbUrl) => application(dbUrl, authPort, async (origin, receiptPath) => {
       if (loadTest) return (screenLoad || screenWitness ? measureScreen : measureLoad)(origin, cookies, db);
       if (challengeNotice) return exerciseChallengeNotice(origin);
+      if (pilotIntake) return exercisePilotIntake(origin);
+      if (confirmationFailure) return exerciseConfirmationFailure(origin, receiptPath, db);
       await exerciseProbe(origin, receiptPath);
       const browser = await chromium.launch({ channel: "msedge", headless: true });
       try {
@@ -395,12 +587,7 @@ await avecBaseJetable(async (db) => {
         const publicPage = await browser.newPage();
         await publicPage.goto(origin);
         const support = (page, email) => page.getByRole("link", { name: email, exact: true }).first().waitFor();
-        const connect = async (page, user) => {
-          await page.goto(origin + "/connexion");
-          await page.getByLabel("Adresse email", { exact: true }).fill(user.email);
-          await page.getByLabel("Mot de passe", { exact: true }).fill(password);
-          await page.getByRole("button", { name: "Se connecter", exact: true }).click();
-        };
+        const connect = (page, user) => signIn(page, origin, user);
         const visitor = await browser.newPage({ viewport: { width: 360, height: 800 } });
         await visitor.goto(origin + "/interne/parametres");
         await visitor.waitForURL("**/connexion?session=requise");

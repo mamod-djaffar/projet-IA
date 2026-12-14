@@ -17,7 +17,7 @@ function packageRecette(name) {
   return require(directory ? resolve(directory, name) : name);
 }
 
-async function initialiser(db) {
+export async function initialiser(db) {
   await db.exec(`
     CREATE SCHEMA auth;
     CREATE TABLE auth.users (

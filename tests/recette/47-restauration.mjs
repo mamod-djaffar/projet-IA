@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { avecBaseJetable } from "./base-jetable.mjs";
+import { avecRestaurationNative } from "./47-postgres-natif.mjs";
 
 const responsable = randomUUID();
 const désactivé = randomUUID();
@@ -29,7 +30,7 @@ async function déposer(db, sujet) {
   return result.reference;
 }
 
-await avecBaseJetable(async (source) => {
+async function exercer(source, sauvegarder, restaurer) {
   const { rows: [{ prêt }] } = await source.query(`
     SELECT to_regprocedure('nova.change_team_access(uuid,text,text,text)') IS NOT NULL
       AND to_regprocedure('nova.reserve_confirmation(text,text)') IS NOT NULL AS prêt
@@ -50,7 +51,7 @@ await avecBaseJetable(async (source) => {
   const àSupprimer = await déposer(source, "Demande fictive supprimée");
   const { rows: [attempt] } = await source.query("SELECT attempt_id FROM nova.reserve_confirmation(NULL, $1)", [reference]);
   await source.query("SELECT nova.finish_confirmation($1, 'uncertain', NULL)", [attempt.attempt_id]);
-  const snapshot = await source.dumpDataDir("gzip");
+  const snapshot = await sauvegarder();
   const journal = [
     { type: "désactivation", id: désactivé },
     { type: "rétrogradation", id: rétrogradé },
@@ -82,7 +83,7 @@ await avecBaseJetable(async (source) => {
   }
 
   await rejouerJournal(source);
-  await avecBaseJetable(async (restaurée) => {
+  await restaurer(async (restaurée) => {
     const total = async (id) => (await asInternal(restaurée, id, () =>
       restaurée.query("SELECT count(*)::int AS total FROM nova.requests"))).rows[0].total;
     assert.equal(await total(désactivé), 2, "Un ancien instantané réintroduit le droit avant réapplication.");
@@ -111,4 +112,11 @@ await avecBaseJetable(async (source) => {
       diminutionsDeDroits: 1, envoisIncertainsRéservés: 0, traitementEtDépôtAprèsReprise: true,
       duréeDuBancMs: Math.round(performance.now() - start) }, null, 2));
   }, snapshot);
-});
+}
+
+const bin = process.env.NOVA_RECETTE_PG_BIN;
+if (bin) {
+  await avecRestaurationNative(bin, exercer);
+} else {
+  await avecBaseJetable((source) => exercer(source, () => source.dumpDataDir("gzip"), avecBaseJetable));
+}
