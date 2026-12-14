@@ -13,6 +13,7 @@ import { mesurerEtSignaler, verifierConfigurationAlerte } from "../../scripts/ex
 import { avecBaseJetable, avecConnexionJetable, avecTlsJetable } from "./base-jetable.mjs";
 import { attendreApplication } from "./attendre-next.mjs";
 import { exercerRelaisGuide } from "./46-relais-guide.mjs";
+import { avecRestaurationNative } from "./47-postgres-natif.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const previous = "support@example.test";
@@ -23,6 +24,7 @@ const healthPath = "/api/exploitation/sante";
 const loadTest = process.argv[2] === "--charge";
 const challengeNotice = process.argv[2] === "--notice-challenge";
 const pilotIntake = process.argv[2] === "--reprise-pilote";
+const restoreScreen = process.argv[2] === "--restauration-ecran";
 const confirmationFailure = process.argv[2] === "--sonde-echec-email";
 const interactiveProbe = confirmationFailure && process.argv.includes("--interactif");
 const guidedProbe = confirmationFailure && process.argv.includes("--guide-healthchecks");
@@ -531,21 +533,10 @@ async function exercisePilotIntake(origin) {
       const subject = `Retranscription fictive par ${canal}`;
       await form.goto(origin);
       await fillDeposit(form, subject, "Contenu fictif pour l’exercice de reprise", contact);
-      const result = form.waitForResponse((response) => new URL(response.url()).pathname === "/api/demandes" && response.request().method() === "POST");
-      await form.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
-      const response = await result;
-      assert.equal(response.status(), 200);
-      const { reference } = await response.json();
-      assert.match(reference, /^NS-[A-F0-9]{32}$/);
-      await form.getByRole("heading", { name: "Votre demande est enregistrée", exact: true }).waitFor();
-      await form.getByText(reference, { exact: true }).waitFor();
+      const reference = await submitFixtureDeposit(form);
       references.add(reference);
 
-      await agent.goto(origin + "/interne/demandes");
-      await agent.getByRole("searchbox", { name: "Référence, objet ou nom", exact: true }).fill(reference);
-      await agent.getByRole("button", { name: "Rechercher", exact: true }).click();
-      await agent.getByRole("link", { name: reference, exact: true }).click();
-      const detail = agent.getByRole("region", { name: "Dépôt original", exact: true });
+      const detail = await findFixtureDeposit(agent, origin, reference);
       for (const value of [...Object.values(contact), subject]) await detail.getByText(value, { exact: true }).waitFor();
     }
     assert.equal(references.size, 2);
@@ -553,11 +544,85 @@ async function exercisePilotIntake(origin) {
   } finally { await browser.close(); }
 }
 
-await avecBaseJetable(async (db) => {
+async function submitFixtureDeposit(page) {
+  const result = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/demandes" && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+  const response = await result;
+  assert.equal(response.status(), 200);
+  const { reference } = await response.json();
+  assert.match(reference, /^NS-[A-F0-9]{32}$/);
+  await page.getByRole("heading", { name: "Votre demande est enregistrée", exact: true }).waitFor();
+  await page.getByText(reference, { exact: true }).waitFor();
+  return reference;
+}
+
+async function findFixtureDeposit(page, origin, reference) {
+  await page.goto(origin + "/interne/demandes");
+  await page.getByRole("searchbox", { name: "Référence, objet ou nom", exact: true }).fill(reference);
+  await page.getByRole("button", { name: "Rechercher", exact: true }).click();
+  await page.getByRole("link", { name: reference, exact: true }).click();
+  return page.getByRole("region", { name: "Dépôt original", exact: true });
+}
+
+async function exerciseRestoredScreens(bin) {
+  const subject = "Demande fictive présente avant restauration";
+  await avecRestaurationNative(bin, async (source, sauvegarder, restaurer) => {
+    await registerFixtureUsers(source);
+    const { rows: [{ result }] } = await source.query(`SELECT nova.submit_request($1, $2, 'informations', 'Visiteur fictif',
+      'restauration@example.test', '0100000000', $3, 'Contenu fictif') AS result`, [randomUUID(), "restauration-écran", subject]);
+    await sauvegarder();
+    await restaurer(async (db, url) => {
+      for (const [login, role] of [["recette_deposit", "nova_deposit"], ["recette_internal", "nova_internal"],
+        ["recette_monitor", "nova_operational_reader"]]) {
+        const { rows: [{ sql }] } = await db.query("SELECT format('CREATE ROLE %I LOGIN PASSWORD %L IN ROLE %I', $1::text, $2::text, $3::text) AS sql",
+          [login, url.password, role]);
+        await db.exec(sql);
+      }
+      const { server: auth } = fakeAuth();
+      const authPort = await listen(auth);
+      try {
+        await application(url.href, authPort, async (origin) => {
+          const browser = await chromium.launch({ channel: "msedge", headless: true });
+          try {
+            const agent = await browser.newPage();
+            await signIn(agent, origin, users[1]);
+            await agent.waitForURL("**/interne/demandes");
+            const detail = await findFixtureDeposit(agent, origin, result.reference);
+            await detail.getByText(subject, { exact: true }).waitFor();
+            const traitement = agent.getByRole("region", { name: "Traitement", exact: true });
+            await traitement.getByLabel("Nouveau statut", { exact: true }).selectOption("En cours");
+            await traitement.getByRole("button", { name: "Enregistrer le traitement", exact: true }).click();
+            await agent.getByRole("region", { name: "Historique", exact: true }).getByRole("listitem")
+              .filter({ hasText: "Nouvelle → En cours" }).waitFor();
+            const form = await browser.newPage();
+            await form.goto(origin);
+            await fillDeposit(form, "Dépôt fictif après restauration", "Contenu fictif");
+            assert.notEqual(await submitFixtureDeposit(form), result.reference);
+          } finally { await browser.close(); }
+        });
+        const { rows: [preuve] } = await db.query(`SELECT
+          (SELECT count(*)::int FROM nova.requests) AS demandes,
+          (SELECT count(*)::int FROM nova.confirmation_attempts) AS envois`);
+        assert.deepEqual(preuve, { demandes: 2, envois: 0 });
+        console.log("4.7 : connexion, demande restaurée, traitement et nouveau dépôt vérifiés dans Edge. Aucun envoi réservé.");
+      } finally { auth.close(); }
+    });
+  });
+}
+
+async function registerFixtureUsers(db) {
   for (const user of users) {
     await db.query("INSERT INTO auth.users(id, email) VALUES ($1, $2)", [user.id, user.email]);
     await db.query("INSERT INTO nova.profiles(auth_user_id, role, state) VALUES ($1, $2, $3)", [user.id, user.role, user.state]);
   }
+}
+
+if (restoreScreen) {
+  const bin = process.env.NOVA_RECETTE_PG_BIN;
+  if (!bin) throw new Error("NOVA_RECETTE_PG_BIN doit désigner les exécutables PostgreSQL natifs du banc.");
+  await exerciseRestoredScreens(bin);
+} else await avecBaseJetable(async (db) => {
+  await registerFixtureUsers(db);
   if (loadTest) await db.query(`
     INSERT INTO nova.requests(reference, submission_key, category_id, name, email, phone, subject, description, created_at)
     SELECT 'NS-' || lpad(to_hex(n), 32, '0'), gen_random_uuid(), 'informations', 'Visiteur fictif', 'charge@example.test',

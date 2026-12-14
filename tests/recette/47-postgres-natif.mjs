@@ -87,7 +87,10 @@ export async function avecRestaurationNative(bin, exercice) {
       }, (vérifier) => avecInstance("recette_reprise", async (restaurée, destination) => {
         await lancer("psql", ["--no-password", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", rôles], destination);
         await lancer("pg_restore", ["--no-password", "--exit-on-error", "--single-transaction", "--dbname", "postgres", archive], destination);
-        await vérifier(restaurée);
+        const url = new URL(`postgresql://127.0.0.1:${destination.PGPORT}/postgres?sslmode=disable`);
+        url.username = destination.PGUSER;
+        url.password = destination.PGPASSWORD;
+        await vérifier(restaurée, url);
       }));
     });
   } finally { await rm(dossier, { recursive: true, force: true, maxRetries: 3 }); }

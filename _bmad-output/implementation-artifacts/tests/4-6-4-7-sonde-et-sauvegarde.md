@@ -6,12 +6,15 @@
 | 4.6 | Healthchecks a envoyé l’alerte aux deux boîtes sur la sonde fictive, en 7 min 30 s. La notification de rétablissement a aussi été reçue dans les deux boîtes. Le parcours de la route Nova est vérifié séparément avec un relais simulé. | Réception et délai via Nova, exercice d’incident et surveillance de l’hébergement, avec canal, responsable et suppléant désignés. |
 | 4.7 | Véritable export et chiffrement sur données fictives, inventaire lu par `pg_restore`. Le banc de reprise a éprouvé les retraits d’accès et la suppression. | Stockage protégé, deux points par jour, clés d’exploitation, restauration complète isolée et délais réels. |
 
-Le 14 décembre 2026, la restauration complète a aussi réussi entre deux instances natives PostgreSQL 18.7 isolées. Les clients `pg_dump`, `pg_dumpall`, `psql` et `pg_restore` ont réellement transféré la base et les rôles sans mots de passe. Le banc a vérifié une demande conservée, une suppression réappliquée, un compte désactivé, un rôle réduit, zéro réservation d’envoi incertain et la reprise du dépôt et du traitement. Le banc a pris environ 48 secondes. L’essai couvre la reprise locale en base. Les parcours à l’écran, le stockage, le chiffrement avec les clés retenues et les délais sur la cible restent à mesurer.
+Le 14 décembre 2026, la restauration complète a aussi réussi entre deux instances natives PostgreSQL 18.7 isolées. Les clients `pg_dump`, `pg_dumpall`, `psql` et `pg_restore` ont réellement transféré la base et les rôles sans mots de passe. Le banc a vérifié une demande conservée, une suppression réappliquée, un compte désactivé, un rôle réduit, zéro réservation d’envoi incertain et la reprise du dépôt et du traitement. Le banc SQL a pris environ 48 secondes. Le stockage, le chiffrement avec les clés retenues et les délais sur la cible restent à mesurer.
+
+Un second essai a vérifié C2 dans Edge, sur une copie Next.js pointant vers la base restaurée. Un collaborateur s’est connecté, a retrouvé le dépôt original, a passé la demande à En cours et a retrouvé la transition dans l’historique. Un nouveau dépôt a généré une référence distincte. Les envois étaient désactivés et la base n’a enregistré aucune tentative. Auth était simulé localement. Les deux essais couvrent la restauration locale, y compris les écrans. Ils ne mesurent pas les délais sur la cible ni la protection de son stockage.
 
 Pour ce seul banc, `NOVA_RECETTE_PG_BIN` désigne le dossier de `initdb` et `pg_ctl`. Si les clients PostgreSQL de même version sont dans un autre dossier, l’indiquer par `NOVA_RECETTE_PG_CLIENT_BIN`. Les instances écoutent uniquement sur `127.0.0.1` et sont arrêtées à la fin de l’essai.
 
 ```powershell
 node tests/recette/47-restauration.mjs
+node tests/recette/35-support-navigateur.mjs --restauration-ecran
 ```
 
 ## Sonde 4.6

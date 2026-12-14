@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-14-2026 18:02
+last_updated: 12-14-2026 18:35
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -71,15 +71,15 @@ development_status:
   4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: in-progress
   # Quatre profils et retrait d’accès vérifiés dans Edge sur base fictive. HTTPS et isolement de l’hébergement à vérifier.
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
-  # Quotas exercés en base jetable. Le navigateur vérifie refus, délai affiché et reprise de référence. Proxy hébergé à vérifier.
-  4-3-tester-les-limites-de-dépôt-et-de-connexion: review
+  # C1–C3 couverts par les preuves Edge et SQL existantes. Proxy de la cible à vérifier au titre de P-1 avant ouverture réelle.
+  4-3-tester-les-limites-de-dépôt-et-de-connexion: done
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
   # Optimisations locales validées. 400/400 requêtes HTTP, liste 96/100 sous 2 s. Calcul des délais testé. Affichage cible et heures Yahoo à relever.
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
   # Recette pédagogique validée. Migration appliquée. Terminal et relais simulé vérifiés. Journaux affinés pour distinguer la sonde du relais. Réceptions réelles et surveillance hébergée à valider.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
-  # Restauration PostgreSQL 18.7 réussie entre deux instances locales. Stockage, parcours à l’écran et délais cibles à qualifier.
+  # Restauration PostgreSQL 18.7 réussie. C2 vérifié dans Edge sur base restaurée et envois coupés. Stockage et délais cibles à qualifier.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
   # Recette pédagogique validée, texte visible et contact joignable confirmés. Conditions d’exploitation réelle à compléter.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
