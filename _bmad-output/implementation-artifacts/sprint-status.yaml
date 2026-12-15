@@ -79,7 +79,7 @@ development_status:
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
   # Recette pédagogique validée. Migration appliquée. Terminal et relais simulé vérifiés. Journaux affinés pour distinguer la sonde du relais. Réceptions réelles et surveillance hébergée à valider.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
-  # Restauration PostgreSQL 18.7 réussie. C2 vérifié dans Edge sur base restaurée et envois coupés. Stockage et délais cibles à qualifier.
+  # Restauration PostgreSQL 18.7 et C2 dans Edge vérifiés. Précontrôle du bucket testé en simulation. Stockage réel et délais cibles à qualifier.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
   # Recette pédagogique validée, texte visible et contact joignable confirmés. Conditions d’exploitation réelle à compléter.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress

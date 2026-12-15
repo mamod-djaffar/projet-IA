@@ -126,16 +126,16 @@ Une fois l’application de recette connectée à Supabase saine, reprendre la t
 | OVHcloud Object Storage en France | Alternative techniquement compatible avec le verrouillage Compliance. Elle demande une validation de changement de prestataire. Si OVHcloud héberge aussi l’application, cette alternative ne satisfait pas la séparation de fournisseurs prévue par l’architecture actuelle. [Object Lock OVHcloud](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-managing-object-lock) |
 | PC et Supabase Storage existants | Le PC reste utilisable pour la recette fictive des exports chiffrés et de la restauration. Le versionnement Supabase en alpha ne fournit pas la preuve du verrou Compliance S3 requis et ses opérations S3 par version sont limitées. Ces ressources ne démontrent pas la protection externe de trente jours. [Versionnement Supabase](https://supabase.com/docs/guides/storage/buckets/object-versioning) |
 
-Après accord sur un bucket Scaleway et mise à disposition d’un profil AWS dédié en lecture, vérifier depuis PowerShell ou le terminal d’exploitation. Ces commandes n’écrivent rien. Contrôler aussi dans la console la visibilité privée, les droits séparés, un cycle de vie cohérent et le document garantissant le lieu de traitement. La première archive réelle permettra de vérifier la version et la date de rétention sur l’objet lui-même.
+Après accord sur un bucket Scaleway et mise à disposition d’un profil AWS dédié en lecture, lancer le précontrôle depuis PowerShell, à la racine du dépôt. Le script effectue quatre lectures à Paris. Il contrôle le versionnement, le verrou Compliance de trente jours, l’absence d’octroi par groupe dans les droits du bucket et la visibilité déclarée par la politique. Il affiche seulement les résultats des contrôles. Contrôler aussi dans la console les identités autorisées, les droits sur les objets, le cycle de vie et le lieu de traitement. La première archive réelle permettra de vérifier la version et la date de rétention sur l’objet lui-même.
 
 ```powershell
-$novaBucket = Read-Host 'Nom du bucket privé Nova autorisé'
-$novaProfil = Read-Host 'Nom du profil AWS de lecture dédié'
-aws --profile $novaProfil --endpoint-url https://s3.fr-par.scw.cloud s3api get-bucket-versioning --bucket $novaBucket --query Status --output text
-aws --profile $novaProfil --endpoint-url https://s3.fr-par.scw.cloud s3api get-object-lock-configuration --bucket $novaBucket --query 'ObjectLockConfiguration.{Verrou:ObjectLockEnabled,Mode:Rule.DefaultRetention.Mode,Jours:Rule.DefaultRetention.Days}' --output json
+$env:NOVA_BACKUP_BUCKET = Read-Host 'Nom du bucket privé Nova autorisé'
+$env:AWS_PROFILE = Read-Host 'Nom du profil AWS de lecture dédié'
+node scripts/exploitation/verifier-stockage.mjs
+$LASTEXITCODE
 ```
 
-Attendu : `Enabled`, puis `Verrou: Enabled`, `Mode: COMPLIANCE`, `Jours: 30`. Aucun bucket n’a été créé ni interrogé pendant cette comparaison. [API S3 supportée](https://www.scaleway.com/en/docs/object-storage/api-clients/s3-api-support/)
+Attendu : `conforme: true` et code `0`. Une politique explicitement absente est admise si les droits du bucket sont conformes. Un manque de permission donne `non_vérifié` et le code `1`. Les tests ont utilisé des réponses simulées. Aucun bucket n’a été créé ni interrogé. Ce contrôle ne prouve ni le dépôt de deux points par jour, ni l’intégrité d’une archive réelle, ni le délai de restauration. [API S3 supportée](https://www.scaleway.com/en/docs/object-storage/api-clients/s3-api-support/)
 
 Après autorisation, prévoir deux exécutions quotidiennes sur Ubuntu avec les clients PostgreSQL de la version de la base, `age`, OpenSSL, les outils système, Node.js et AWS CLI. Configurer un service PostgreSQL privé via `PGSERVICE` et son fichier de mot de passe réservé au compte de sauvegarde. Séparer la clé privée `age` du compte qui effectue le dépôt. Renseigner la clé publique `NOVA_BACKUP_AGE_RECIPIENT`, l’espace privé `NOVA_BACKUP_BUCKET` dans Scaleway Paris et `AWS_REGION=fr-par`. L’identité de dépôt a uniquement les droits du périmètre de sauvegarde et de vérification des versions.
 
