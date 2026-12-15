@@ -108,6 +108,8 @@ Le serveur jetable écarte les variables PostgreSQL héritées et utilise les co
 
 La recette guidée transmet l’état qu’elle vient de vérifier. Elle ne relit plus la sonde entre la vérification et le signal. Les tests simulent les trois phases et un code HTTP contredisant l’état annoncé. La réception réelle reste à vérifier.
 
+Le dernier journal disponible reste celui du 12 décembre à 19 h 47, dont l’échec de démarrage local a été reproduit et corrigé. Aucun journal du nouvel échec signalé ensuite n’a pu être récupéré. Une autre anomalie a été reproduite en simulation : si le terminal se ferme après acceptation de l’alerte, sa remise à l’état normal était abandonnée. Le banc tente maintenant le rétablissement une seule fois après acceptation de l’échec, même lorsque la confirmation est interrompue. Le test simulé vérifie l’ordre normal, échec, rétablissement. Aucun appel n’a été adressé au contrôle Healthchecks privé. La simulation ne permet pas d’attribuer cette anomalie au dernier essai. Ne pas redemander le lancement intégral pour obtenir une trace qu’on ne possède plus. Si une sortie de l’essai reste visible, relever uniquement les phases et l’erreur, sans URL ni jeton.
+
 Après correction, le parcours PowerShell complet a réussi avec Node.js 26.13.1 et un réglage PostgreSQL exigeant TLS dans le terminal parent. La vérification a observé une seule saisie masquée, les signaux normal → échec → rétablissement dans cet ordre, deux confirmations simulées et l’absence du secret dans la sortie et le journal. Le relais Healthchecks était simulé. Les réceptions réelles restent à relever. La migration Supabase déjà contrôlée reste acquise.
 
 Le 14 décembre 2026, Mamod a signalé un nouvel échec. Les journaux du terminal VS Code et son stockage local n’exposaient pas la sortie de cet essai. Le dernier journal de recette identifiable restait celui du 12 décembre à 19 h 47. La cause du nouvel échec reste indéterminée. Les traces distinguent désormais la préparation PowerShell, la réponse de la sonde, la transmission au relais et l’attente des confirmations. Les deux dépendances de la base jetable sont installées avec les dépendances de développement du projet. Si elles manquent, le script l’indique avant de demander l’URL. Le parcours a été rejoué dans un terminal Windows ConPTY, comme celui de VS Code, avec la vraie saisie masquée et les deux réponses interactives. Le relais était simulé. Le point public de Healthchecks répond depuis le PC, sans appel au contrôle privé ni notification envoyée.
@@ -115,6 +117,25 @@ Le 14 décembre 2026, Mamod a signalé un nouvel échec. Les journaux du termina
 Une fois l’application de recette connectée à Supabase saine, reprendre la tâche Windows documentée avec l’origine et le secret **de cette application**, à la place des valeurs fictives, et l’URL Hobbyist. Tester une première exécution manuelle, puis vérifier que le Planificateur la relance toutes les cinq minutes. Le choix du montage permanent reste distinct. [Configuration Windows et confidentialité](4-6-4-8-recette-avant-ouverture.md)
 
 ## Sauvegarde 4.7
+
+### Solutions compatibles et ressources existantes
+
+| Solution | Couverture et décision |
+|---|---|
+| Scaleway Object Storage Standard Multi-AZ à Paris | Recommandation conforme à l’architecture. Réutilise le compte Scaleway, sous réserve d’un nouveau bucket et d’une identité dédiés. Versionnement, protection Compliance de 30 jours et cycle de vie doivent être contrôlés avant usage. Stockage public affiché à environ 0,01606 € HT/Go/mois, environ 0,16 € HT pour 10 Go de versions stockées, hors sorties éventuelles. La présence de TEM n’implique ni bucket ni quota Object Storage. [Object Lock Scaleway](https://www.scaleway.com/en/docs/object-storage/api-cli/object-lock/) · [Tarifs](https://www.scaleway.com/en/pricing/storage/) |
+| OVHcloud Object Storage en France | Alternative techniquement compatible avec le verrouillage Compliance. Elle demande une validation de changement de prestataire. Si OVHcloud héberge aussi l’application, cette alternative ne satisfait pas la séparation de fournisseurs prévue par l’architecture actuelle. [Object Lock OVHcloud](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-managing-object-lock) |
+| PC et Supabase Storage existants | Le PC reste utilisable pour la recette fictive des exports chiffrés et de la restauration. Le versionnement Supabase en alpha ne fournit pas la preuve du verrou Compliance S3 requis et ses opérations S3 par version sont limitées. Ces ressources ne démontrent pas la protection externe de trente jours. [Versionnement Supabase](https://supabase.com/docs/guides/storage/buckets/object-versioning) |
+
+Après accord sur un bucket Scaleway et mise à disposition d’un profil AWS dédié en lecture, vérifier depuis PowerShell ou le terminal d’exploitation. Ces commandes n’écrivent rien. Contrôler aussi dans la console la visibilité privée, les droits séparés, un cycle de vie cohérent et le document garantissant le lieu de traitement. La première archive réelle permettra de vérifier la version et la date de rétention sur l’objet lui-même.
+
+```powershell
+$novaBucket = Read-Host 'Nom du bucket privé Nova autorisé'
+$novaProfil = Read-Host 'Nom du profil AWS de lecture dédié'
+aws --profile $novaProfil --endpoint-url https://s3.fr-par.scw.cloud s3api get-bucket-versioning --bucket $novaBucket --query Status --output text
+aws --profile $novaProfil --endpoint-url https://s3.fr-par.scw.cloud s3api get-object-lock-configuration --bucket $novaBucket --query 'ObjectLockConfiguration.{Verrou:ObjectLockEnabled,Mode:Rule.DefaultRetention.Mode,Jours:Rule.DefaultRetention.Days}' --output json
+```
+
+Attendu : `Enabled`, puis `Verrou: Enabled`, `Mode: COMPLIANCE`, `Jours: 30`. Aucun bucket n’a été créé ni interrogé pendant cette comparaison. [API S3 supportée](https://www.scaleway.com/en/docs/object-storage/api-clients/s3-api-support/)
 
 Après autorisation, prévoir deux exécutions quotidiennes sur Ubuntu avec les clients PostgreSQL de la version de la base, `age`, OpenSSL, les outils système, Node.js et AWS CLI. Configurer un service PostgreSQL privé via `PGSERVICE` et son fichier de mot de passe réservé au compte de sauvegarde. Séparer la clé privée `age` du compte qui effectue le dépôt. Renseigner la clé publique `NOVA_BACKUP_AGE_RECIPIENT`, l’espace privé `NOVA_BACKUP_BUCKET` dans Scaleway Paris et `AWS_REGION=fr-par`. L’identité de dépôt a uniquement les droits du périmètre de sauvegarde et de vérification des versions.
 

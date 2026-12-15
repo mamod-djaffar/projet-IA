@@ -165,6 +165,28 @@ test("Le relais refuse un état sain contredit par le code HTTP de la sonde", as
   } }), /sonde.*état attendu/);
 });
 
+test("Le banc rétablit le contrôle une seule fois si la confirmation de réception est interrompue", async () => {
+  const signaux = [];
+  let file = "ok";
+  await assert.rejects(exercerRelaisGuide({
+    env: config,
+    http: async (url) => {
+      if (url.hostname === "nova.example.test") {
+        return Response.json({ file, sauvegarde: { état: "ok" } }, { status: file === "ok" ? 200 : 503 });
+      }
+      signaux.push(url.pathname.endsWith("/fail") ? "echec" : "ok");
+      return new Response("OK");
+    },
+    provoquer: async () => { file = "echec"; },
+    retablir: async () => { file = "ok"; },
+    confirmer: async (phase) => {
+      assert.equal(phase, "alerte");
+      throw new Error("Confirmation interrompue");
+    },
+  }), /Confirmation interrompue/);
+  assert.deepEqual(signaux, ["ok", "echec", "ok"]);
+});
+
 test("Une panne de sonde signale un échec et un refus du canal reste visible sans secret", async () => {
   const calls = [];
   const result = await mesurerEtSignaler(config, async (url) => {

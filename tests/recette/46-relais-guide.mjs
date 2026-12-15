@@ -19,10 +19,17 @@ export async function exercerRelaisGuide({ env, provoquer, retablir, confirmer, 
   const début = Date.now();
   const incident = await provoquer();
   await signalerPhase("echec", "incident");
-  const alerte = await confirmer("alerte");
-  const délaiConfirmationMs = Date.now() - début;
-  await retablir(incident);
-  await signalerPhase("ok", "retablissement");
+  let alerte;
+  let délaiConfirmationMs;
+  try {
+    alerte = await confirmer("alerte");
+    délaiConfirmationMs = Date.now() - début;
+  } finally {
+    // L’alerte a été acceptée. Même si la confirmation humaine est interrompue,
+    // tenter le rétablissement prévu une seule fois.
+    await retablir(incident);
+    await signalerPhase("ok", "retablissement");
+  }
   const rétablissement = await confirmer("rétablissement");
   return { débutUTC: new Date(début).toISOString(), alerte, délaiConfirmationMs, rétablissement };
 }
