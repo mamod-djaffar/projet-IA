@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { emailLink } from "@/lib/deposit/fields";
 import { listHref, listQuery, requestDate, requestHref, statusClass, type ListSearchParams } from "@/lib/internal/contracts";
 import { requireInternalIdentity } from "@/lib/internal/session";
 import { readRequestDetail } from "@/lib/internal/store";
@@ -54,7 +55,7 @@ async function RequestDetail({ params, searchParams }: Props) {
             <h2 id="depot-original">Dépôt original</h2>
             <dl className="detail-fields">
               <div><dt>Nom</dt><dd>{detail.name}</dd></div>
-              <div><dt>Email</dt><dd><a href={`mailto:${detail.email}`}>{detail.email}</a></dd></div>
+              <div><dt>Email</dt><dd><a href={emailLink(detail.email)}>{detail.email}</a></dd></div>
               <div><dt>Téléphone</dt><dd>{detail.phone}</dd></div>
               <div><dt>Catégorie</dt><dd>{detail.category}</dd></div>
               <div><dt>Objet</dt><dd>{detail.subject}</dd></div>

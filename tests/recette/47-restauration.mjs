@@ -83,6 +83,8 @@ async function exercer(source, sauvegarder, restaurer) {
   }
 
   await rejouerJournal(source);
+  const incident = new Date();
+  const priseEnCharge = new Date();
   await restaurer(async (restaurée) => {
     const total = async (id) => (await asInternal(restaurée, id, () =>
       restaurée.query("SELECT count(*)::int AS total FROM nova.requests"))).rows[0].total;
@@ -108,6 +110,12 @@ async function exercer(source, sauvegarder, restaurer) {
     });
     const nouveau = await déposer(restaurée, "Dépôt après reprise");
     assert.notEqual(nouveau, reference);
+    if (stockageScaleway) {
+      const retourVérifié = new Date();
+      console.log(JSON.stringify({ incident, priseEnCharge, retourVérifié, pointRécupéré: snapshot.pointAt,
+        âgeDuPointMs: incident.getTime() - Date.parse(snapshot.pointAt),
+        repriseVérifiéeMs: retourVérifié.getTime() - priseEnCharge.getTime() }));
+    }
     console.log(JSON.stringify({ demandesConservées: 1, suppressionsRéappliquées: 1, comptesDésactivés: 1,
       diminutionsDeDroits: 1, envoisIncertainsRéservés: 0, traitementEtDépôtAprèsReprise: true,
       duréeDuBancMs: Math.round(performance.now() - start) }, null, 2));
@@ -115,8 +123,10 @@ async function exercer(source, sauvegarder, restaurer) {
 }
 
 const bin = process.env.NOVA_RECETTE_PG_BIN;
+const stockageScaleway = process.argv.includes("--stockage-scaleway");
+if (stockageScaleway && !bin) throw new Error("Renseigner NOVA_RECETTE_PG_BIN pour la recette Scaleway.");
 if (bin) {
-  await avecRestaurationNative(bin, exercer);
+  await avecRestaurationNative(bin, exercer, { stockageScaleway });
 } else {
   await avecBaseJetable((source) => exercer(source, () => source.dumpDataDir("gzip"), avecBaseJetable));
 }

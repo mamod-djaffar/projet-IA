@@ -39,7 +39,7 @@ Chaque story comporte deux à quatre critères observables dans le navigateur, d
 ### Qualité et exploitation
 
 - **NFR-1** — Accès protégés par HTTPS, mot de passe protégé, secrets hors code, contrôle serveur et base, tests des quatre profils et limites temporaires H8.
-- **NFR-2** — Français, clavier, téléphone et ordinateur. Essais à 360 et 1 280 px. Objectifs par type d’action sur au moins 100 mesures, scénario provisoire de 10 000 demandes et 20 utilisateurs internes simultanés.
+- **NFR-2** — Français, clavier, téléphone et ordinateur. Essais à 360 et 1 280 px. Pour la remise, petit échantillon de mesures par type d’action. Les 100 mesures par type, les 10 000 demandes et les 20 utilisateurs internes simultanés relèvent d’une qualification de capacité facultative après la remise.
 - **NFR-3** — Environnements séparés, version publiée identifiable, contrôles après publication et exercice de retour à une version compatible qui préserve les demandes récentes.
 - **NFR-4** — Journaux accessibles à la technique, sans contenu sensible. Alerte mesurée de la survenue à la réception, cible provisoire de moins de 15 minutes.
 - **NFR-5** — Sauvegardes protégées et conservées 30 jours, restauration complète en environnement isolé, emails coupés. Objectifs provisoires de 24 h de perte maximale et d’un jour ouvré après prise en charge pour rétablir le service.
@@ -96,8 +96,8 @@ Chaque story comporte deux à quatre critères observables dans le navigateur, d
 | 1 · Premier parcours avec données fictives | [1. Déposer, retrouver et traiter une demande](#epic-1) | Une personne dépose sans compte. L’équipe se connecte, retrouve la demande et traite son contenu en gardant la trace de ses décisions. |
 | 2 · Après le premier parcours, avant le pilote | [2. Être confirmé par email et reprendre un envoi en échec](#epic-2) | Le demandeur reçoit sa référence et l’équipe sait repérer ou reprendre un échec d’envoi sans perdre la demande. |
 | 3 · Après le premier parcours, avant le pilote | [3. Gérer les personnes, les catégories et le support](#epic-3) | L’administrateur peut accueillir l’équipe, retirer les accès et maintenir les choix proposés aux demandeurs. |
-| 4 · Préparer en parallèle, terminer avant le pilote | [4. Prouver que le service peut accueillir de vraies demandes](#epic-4) | L’équipe vérifie le service sur des données fictives et voit les preuves nécessaires pour autoriser une ouverture réelle. |
-| 5 · Après autorisation d’usage réel, avant généralisation | [5. Suivre le pilote et décider de la généralisation](#epic-5) | Pendant deux semaines, l’équipe suit les demandes. La direction décide ensuite à partir de résultats observés. |
+| 4 · Avant la remise | [4. Vérifier la livraison du challenge](#epic-4) | Vérifier sur la cible autorisée la version en ligne et les preuves de sécurité, d’exploitation et de recette avec des données fictives. |
+| 5 · Préparation en parallèle, preuves au dossier de remise | [5. Exercer les parcours et préparer le bilan](#epic-5) | Conserver les exercices fictifs, le guide utilisateur et le bilan de recette. Le pilote réel reste une suite distincte. |
 
 ### Ordre des stories validé
 
@@ -106,15 +106,14 @@ Chaque story comporte deux à quatre critères observables dans le navigateur, d
 | Parcours essentiel | 1.1 → 1.2 → 1.3 → 1.4 → 1.6 → 1.7 → 1.8 → 1.5 |
 | Emails | 2.1 → 2.2 → 2.3 |
 | Administration | 3.1 → 3.3 → 3.2 → 3.4 → 3.5 |
-| Vérifications avant usage réel | 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 4.6 → 4.7 → 4.8 → 4.9 |
-| Pilote et généralisation | 5.1 → 5.2 |
+| Vérifications et dossier avant remise | 4.1 → 4.2 → 4.3 → 4.4 → 4.5 → 4.6 → 4.7 → 4.8. Préparer 5.1 et 5.2 en parallèle, puis joindre leurs preuves à 4.9. |
 
 Les numéros restent les identifiants des stories. Cet ordre place la lecture et le traitement avant les filtres, et la gestion des droits avant la récupération de compte.
 
 - **Premier parcours.** Les cinq catégories initiales et un contact de test sont préparés pour le formulaire. Le premier administrateur est créé par la procédure privée. Cela permet de démontrer le parcours avec des données fictives avant l’interface complète de gestion des comptes et paramètres. Le détail administratif des emails arrive dans l’epic 2.
 - **Peut attendre après cette démonstration.** La livraison et la relance des emails, ainsi que la gestion complète des comptes, catégories et du contact, viennent ensuite. Elles restent dans le périmètre à livrer avant un pilote réel.
 - **À prévoir dès le début.** Les droits, la conservation sans doublon, l’historique et les conventions UX sont appliqués dans chaque story concernée. Les exercices et preuves de l’epic 4 se préparent en parallèle et doivent être terminés avant toute donnée réelle.
-- **Après les vérifications préalables.** Le pilote et sa décision de généralisation se déroulent dans l’epic 5. Aucun pilote réel ne précède les contrôles obligatoires.
+- **Après la livraison du challenge.** Un pilote réel, la formation de l’équipe, ses deux semaines de revue et la décision de généralisation exigent un accord et les contrôles d’usage réel.
 - **Après le périmètre initial.** L’import automatique des appels et emails, la messagerie, les pièces jointes, le suivi public et les statuts personnalisés restent hors du périmètre défini par le PRD.
 
 <a id="epic-1"></a>
@@ -341,7 +340,7 @@ En tant qu’administrateur, je veux modifier l’adresse de support à un seul 
 
 <a id="epic-4"></a>
 
-## Epic 4 — Prouver que le service peut accueillir de vraies demandes
+## Epic 4 — Vérifier la livraison du challenge
 
 L’équipe vérifie le service sur des données fictives et voit les preuves nécessaires pour autoriser une ouverture réelle.
 
@@ -396,16 +395,16 @@ En tant qu’utilisateur, je veux pouvoir réaliser les parcours sur ordinateur 
 
 ### Story 4.5 — Vérifier les délais et le parcours complet sur des demandes fictives
 
-En tant que référent Nova Services, je veux voir les résultats de charge et des essais de parcours, pour savoir si le service est prêt pour le pilote.
+En tant que référent Nova Services, je veux vérifier les délais et les parcours sur l’environnement du challenge, pour savoir si la version en ligne est utilisable.
 
 **Références** — FR-1 à FR-9, NFR-2 · AD-3 à AD-5 · SM-1 à SM-3 · P-3
 
 **Critères d’acceptation**
 
-1. Le relevé distingue dépôt, liste, recherche et détail. Il indique les conditions de mesure et au moins 100 opérations par type. Le point de départ provisoire est 10 000 demandes et 20 personnes internes simultanées, sans attendre l’email pour mesurer la confirmation du dépôt.
-2. Le relevé compare chaque type à sa cible. Il vise 95 % sous 2 secondes pour liste, recherche et détail, et 95 % sous 3 secondes pour les confirmations de dépôt. Les écarts sont visibles séparément.
+1. Sur la cible de remise, le relevé indique le jeu fictif, le nombre de sessions et d’essais, les conditions de mesure et les temps observés jusqu’à l’affichage, séparément pour dépôt, liste, recherche et détail. La mesure du dépôt s’arrête à la confirmation à l’écran.
+2. Les erreurs, écarts et blocages visibles sont consignés par parcours. Les objectifs de capacité du PRD restent documentés pour une qualification plus large.
 3. Les résultats montrent 20 dépôts acceptés et retrouvés avec leur référence, le test de reprise sans doublon et 10 parcours de traitement comprenant une réouverture et un conflit.
-4. Pour 10 emails de test, les horaires distinguent enregistrement, acceptation et réception effective. Le relevé compare la réception à l’objectif de moins de 5 minutes en fonctionnement normal et confirme qu’une panne email ne fait pas perdre la demande.
+4. Les preuves existantes des dix emails et de la panne sans perte de demande sont jointes. Un contrôle ciblé sur la version déployée utilise une boîte de test maîtrisée et distingue l’acceptation du message de sa réception.
 
 ### Story 4.6 — Recevoir une alerte et orienter une personne en cas de panne
 
@@ -416,7 +415,7 @@ En tant que responsable technique, je veux retrouver les erreurs, recevoir les a
 **Critères d’acceptation**
 
 1. Après une erreur simulée, les traces réservées à la technique montrent date, environnement, version et identifiant de rapprochement. Elles couvrent les événements du PRD sans description, commentaire, mot de passe, jeton ni coordonnées complètes.
-2. Le dossier précise qui choisit et vérifie le canal d’alerte et nomme son remplaçant avant le pilote. Lors d’une panne ou d’un échec de sauvegarde simulé, le relevé montre l’heure de départ, l’heure de réception par le responsable ou son remplaçant et l’écart à la cible provisoire de moins de 15 minutes.
+2. Une seule chaîne indépendante de l’envoi métier est vérifiée sur la cible. Un exercice de panne ou d’échec de sauvegarde identifie le destinataire, montre la réception de l’alerte et le rétablissement, et compare le délai observé à l’objectif de moins de 15 minutes. Le remplaçant est nommé avant tout usage réel.
 3. Dans le guide, le premier niveau recueille référence, heure et symptôme, sans demander de mot de passe. Les blocages et pannes sont transmis à la technique, les suspicions de fuite le sont immédiatement, et le contact de secours est identifié.
 4. Le compte rendu d’exercice montre le diagnostic, la limitation de l’impact, la transmission et la reprise. Les guides et preuves de version sont consultables. Les éléments produits avec l’IA montrent une relecture et une vérification humaines.
 
@@ -428,7 +427,7 @@ En tant que responsable technique, je veux essayer une restauration isolée et v
 
 **Critères d’acceptation**
 
-1. L’inventaire montre des sauvegardes protégées de 30 jours, avec deux points prévus par jour, le lieu retenu et les garanties vérifiées selon AD-7. Il couvre demandes, références, historique, catégories, paramètres, comptes, droits et réglages de reprise, sans afficher de secret.
+1. L’inventaire montre une sauvegarde quotidienne hors du serveur, chiffrée, privée et protégée contre l’effacement pendant 30 jours. Il indique le lieu, les garanties AD-7, le succès du dépôt et la détection d’un échec. Il couvre demandes, références, historique, catégories, paramètres, comptes, droits et réglages de reprise, sans afficher de secret. Un second point quotidien est à prévoir si la mesure le justifie.
 2. Dans un environnement isolé, les écrans vérifiés montrent dépôt, connexion, consultation et traitement restaurés. Le relevé confirme que les confirmations, relances et emails de compte sont coupés pendant l’exercice.
 3. L’essai fictif inclut un compte désactivé après la sauvegarde. Le relevé montre que ce compte reste bloqué et que les suppressions et retraits de droits intervenus après le point restauré sont réappliqués. Si les traces sont incomplètes, les accès restent fermés jusqu’à vérification. Les envois sont rapprochés avant reprise. Un résultat incertain ne provoque pas de doublon.
 4. Le compte rendu montre le début de panne, la prise en charge, le dernier point récupérable et les fonctions vérifiées au retour. Il compare les résultats aux objectifs provisoires de 24 h de perte maximale et d’un jour ouvré après prise en charge.
@@ -441,57 +440,54 @@ En tant que responsable du traitement, je veux vérifier la notice et les interv
 
 **Critères d’acceptation**
 
-1. Le formulaire affiche les mentions validées concernant responsable, finalité, base juridique, destinataires, prestataires, durées et contact. Les zones de texte préviennent de ne pas saisir de mot de passe, secret ou donnée sensible.
+1. Sur la version en ligne du challenge, le formulaire affiche la notice pédagogique et le contact validés, et invite à utiliser des données fictives. Les zones de texte préviennent de ne pas saisir de mot de passe, secret ou donnée sensible. Avant toute ouverture réelle, le formulaire doit afficher la notice complète approuvée concernant responsable, finalité, base juridique, destinataires, prestataires, durées et contact.
 2. Sur des données fictives, le relevé montre la vérification de l’identité avant un accès, une rectification ou une suppression autorisée. Une référence seule ne suffit pas et l’écran métier reste en lecture seule.
 3. Le relevé montre une purge ou une anonymisation à échéance et une demande ouverte sans changement depuis 90 jours dans la revue mensuelle. Le dossier identifie qui doit valider les durées et exceptions, dont celles des anciens comptes. Ces règles sont documentées et approuvées avant usage réel.
 4. Un exercice de donnée sensible montre une intervention encadrée et tracée sans rediffuser cette donnée. L’essai de restauration confirme que les suppressions sont réappliquées.
 
-### Story 4.9 — Décider si le pilote peut ouvrir
+### Story 4.9 — Décider si le challenge peut être livré
 
-En tant que décideur de Nova Services, je veux consulter les preuves et les responsabilités avant l’ouverture, pour autoriser un pilote seulement quand l’équipe et le service sont prêts.
+En tant que décideur de Nova Services, je veux consulter les preuves de la version en ligne pour autoriser la remise du challenge sur données fictives.
 
 **Références** — NFR-1 à NFR-7 · AD-6, AD-7 · Q-1 à Q-5, P-1 à P-4
 
 **Critères d’acceptation**
 
-1. Le dossier présente les preuves de droits, d’exploitation, de protection des données et de recette, ainsi que la version déployée. Les écarts et la décision de lancement sont visibles. Aucun écart bloquant ne reste ouvert au lancement.
-2. Le dossier indique effectif réel, budget, responsables, remplaçants, horaires et contacts. Il nomme les personnes qui vérifient les lieux de traitement, la conformité RGPD et les garanties de transfert de chaque prestataire technique, y compris celui de l’envoi des emails. Il consigne ces vérifications et la préférence d’hébergement dans l’UE avant souscription et usage réel.
-3. La procédure de redirection ou de retranscription des appels et emails est consultable. Un essai fictif retrouve une demande avec ses coordonnées obligatoires. Avant l’ouverture, le référent relève la situation de départ des oublis sur le périmètre de comparaison et consigne les éventuelles données manquantes.
+1. Le dossier présente l’URL, la version déployée et les preuves de sécurité, de recette, d’exploitation et de protection des données. Les écarts bloquants sont corrigés avant la remise.
+2. Le dossier identifie le responsable de la démonstration, le contact de support, le périmètre fictif et les preuves utiles de 5.1 et 5.2. La décision de remise est datée et distincte de toute ouverture aux données réelles.
 
 <a id="epic-5"></a>
 
-## Epic 5 — Suivre le pilote et décider de la généralisation
+## Epic 5 — Exercer les parcours et préparer le bilan
 
-Pendant deux semaines, l’équipe suit les demandes. La direction décide ensuite à partir de résultats observés.
+Les preuves pédagogiques et le bilan rejoignent le dossier 4.9. Si un pilote réel est autorisé plus tard, il réutilise la méthode et les fiches existantes.
 
-### Story 5.1 — Faire la revue quotidienne pendant le pilote
+### Story 5.1 — Exercer le suivi avec des comptes fictifs
 
-En tant que référent Nova Services, je veux retrouver les demandes ouvertes et comparer les oublis, pour repérer les sollicitations qui risquent de rester sans suite.
+En tant que référent Nova Services, je veux vérifier le suivi d’une demande fictive et disposer d’un guide court, pour démontrer le parcours lors de la remise.
 
 **Références** — FR-5 à FR-9 · E05, E06 · SM-5, Q-5
 
 **Critères d’acceptation**
 
-1. Après ouverture autorisée, chaque collaborateur formé réussit son exercice de connexion, recherche et suivi sur une demande de test. Le résultat est consigné.
-2. Pendant deux semaines, la revue quotidienne utilise Nouvelle et En cours. Le relevé explique l’avancement des demandes et indique toute exclusion décidée et tracée.
-3. Le bilan utilise la situation de départ relevée en 4.9 et affiche les nombres et proportions d’oublis avant et pendant le pilote sur le même périmètre. Sans base comparable, il consigne une première mesure sans conclure à une baisse.
+1. Le relevé fictif montre connexion, recherche, traitement, historique et retour dans À traiter pour les comptes d’exercice.
+2. Un guide court permet de refaire le parcours et d’identifier la prochaine action sur les demandes Nouvelle et En cours.
 
-### Story 5.2 — Décider de la généralisation
+### Story 5.2 — Préparer le bilan de recette
 
-En tant que décideur de Nova Services, je veux lire le bilan du pilote et les écarts qui restent, pour décider de poursuivre avec des résultats vérifiables.
+En tant que décideur de Nova Services, je veux lire les résultats de recette et les écarts qui restent, pour décider de la remise du challenge.
 
 **Références** — NFR-7 · PRD §8 · SM-1 à SM-6
 
 **Critères d’acceptation**
 
-1. Le bilan consultable donne résultats, incidents, demandes retrouvées, réouvertures, abandons signalés et blocages liés aux limites. Il distingue les emails acceptés des emails reçus en boîte de test.
-2. Le bilan montre les corrections des anomalies bloquantes et leurs vérifications. Un écart reporté a un responsable, un effet expliqué et un accord explicite.
-3. La décision de généraliser, prolonger ou corriger avant de poursuivre est consignée avec sa raison et les suites retenues.
+1. Le bilan consultable identifie la version et sépare preuves locales, simulations et résultats de la cible. Il inclut les parcours, incidents et emails, en distinguant acceptation et réception.
+2. Les corrections sont reliées à leurs vérifications. Les résultats manquants et les écarts sont visibles, avec leur impact, leur suite et l’accord requis pour tout report. La décision de remise relève de 4.9.
 
 ## Points ouverts avant usage réel
 
 Le 10 décembre 2026, Mamod a accepté le cadre du pilote, le cadre d’exploitation avec les noms à compléter et la préparation de la notice. Les preuves d’hébergement, la validation de la notice et les autorisations restent à consigner. [Registre des décisions et des validations restantes](../implementation-artifacts/decisions-pilote-a-valider.md)
 
-- Les 20 utilisateurs internes simultanés et 10 000 demandes conservées servent de scénario de vérification. L’effectif, le volume, la cadence d’envoi, le budget et les dates restent à confirmer.
+- Pour une exploitation ultérieure, les 20 utilisateurs internes simultanés et 10 000 demandes conservées restent un scénario facultatif de capacité. L’effectif, le volume, la cadence d’envoi, le budget et les dates seront à confirmer pour cette phase.
 - Les limites anti-abus H8, les objectifs H9 et H10 et les durées provisoires H11 gardent leur statut. La limite de commentaire de 1 000 caractères reste provisoire.
 - Les responsables et remplaçants, le domaine, le contact d’alerte, les horaires, les garanties RGPD des prestataires et des transferts, les mentions de données et la reprise des appels ou emails doivent être établis selon Q-1 à Q-5. La boîte personnelle choisie par le demandeur reste libre.

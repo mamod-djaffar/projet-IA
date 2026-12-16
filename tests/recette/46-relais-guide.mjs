@@ -9,9 +9,13 @@ export async function exercerRelaisGuide({ env, provoquer, retablir, confirmer, 
       throw new Error(`La sonde de recette ne présente pas l’état attendu (${file}). Aucun signal émis pour cette phase.`);
     }
     trace(`${phase}.relais`);
-    const { journal } = await transmettreÉtatSonde(env, état, http);
+    let motif;
+    const { journal } = await transmettreÉtatSonde(env, état, http, (cause) => {
+      motif = cause;
+      trace(`${phase}.relais.${cause}`);
+    });
     if (journal.signal !== "transmis") {
-      throw new Error(`Le signal ${file} n’a pas été accepté. Vérifiez le contrôle Healthchecks de recette.`);
+      throw new Error(`Le signal ${file} n’a pas été accepté (${motif ?? journal.signal}). Vérifiez le contrôle Healthchecks de recette.`);
     }
   }
 

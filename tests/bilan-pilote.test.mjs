@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculerBilan } from "../scripts/exploitation/bilan-pilote.mjs";
+import { calculerBilan, rédigerBilan } from "../scripts/exploitation/bilan-pilote.mjs";
 
 const revue = (date, sollicitations = 10, oublis = 1, exclusions = 2) => ({ date, sollicitations, oublis, exclusions });
 const avant = { début: "2026-11-30", fin: "2026-11-30", canaux: ["email", "téléphone"], revues: [revue("2026-11-30", 10, 3)] };
@@ -34,4 +34,14 @@ test("Le bilan refuse les doublons, les dates invalides et les totaux incohéren
     assert.throws(() => calculerBilan({ avant, pilote: { ...pilote, revues } }));
   }
   assert.throws(() => calculerBilan({ avant: { ...avant, fin: pilote.début }, pilote }), /précéder/);
+});
+
+test("Le rapport sépare les preuves manquantes, les deux états des emails et la décision humaine", () => {
+  const rapport = rédigerBilan(calculerBilan({ avant, pilote }));
+  assert.match(rapport, /\| Pilote \| 14\/14 \| 140 \| 14 \| 28 \| 10 % \|/);
+  assert.match(rapport, /-20 point/);
+  assert.match(rapport, /Emails acceptés[\s\S]*Emails reçus/);
+  assert.match(rapport, /À dater et à compléter par la direction/);
+  assert.match(rédigerBilan(calculerBilan({ avant: null, pilote })), /première mesure/);
+  assert.match(rédigerBilan(calculerBilan({ avant, pilote: { ...pilote, revues: [] } })), /Aucun écart calculable/);
 });

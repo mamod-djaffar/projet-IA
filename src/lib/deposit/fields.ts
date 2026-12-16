@@ -44,6 +44,10 @@ export function isEmail(value: string) {
     && domainParts.every((part) => /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{N}])?$/u.test(part));
 }
 
+export function emailLink(address: string) {
+  return `mailto:${encodeURIComponent(address).replace(/%40/g, "@")}`;
+}
+
 export function validate(values: Values): Errors {
   const errors: Errors = {};
   for (const field of fieldOrder) {

@@ -6,11 +6,17 @@ import { chromium } from "playwright-core";
 import { contexteLecture, origineRecette } from "./41-42-prevol-cible.mjs";
 import { releverMesures, résumerMesures } from "./45-mesures.mjs";
 
-const sessionsAttendues = 20;
+const sessionsCapacité = 20;
 class ErreurRecette extends Error {}
 
-export async function lireSessions(états, url) {
-  if (!Array.isArray(états) || états.length !== sessionsAttendues) throw new ErreurRecette("Vingt états Playwright de comptes fictifs sont requis.");
+export function scénarioLectures(option) {
+  if (option === undefined || option === "--challenge") return { nom: "challenge", sessions: 2 };
+  if (option === "--capacite") return { nom: "capacité", sessions: sessionsCapacité };
+  throw new ErreurRecette("Option inconnue. Utiliser --challenge ou --capacite.");
+}
+
+export async function lireSessions(états, url, nombre) {
+  if (!Array.isArray(états) || états.length !== nombre) throw new ErreurRecette(`Indiquer exactement ${nombre} états Playwright de comptes fictifs.`);
   const identités = new Set();
   const sessions = [];
   for (const [index, état] of états.entries()) {
@@ -56,7 +62,7 @@ export async function mesurerLectures(pages, url, référence) {
   return résultats;
 }
 
-async function exécuter(adresse, référence, fichier) {
+async function exécuter(adresse, référence, fichier, scénario) {
   if (process.env.PWDEBUG || /\bpw\b|\*/.test(process.env.DEBUG ?? "")) {
     throw new ErreurRecette("Désactiver le débogage Playwright avant de charger des sessions privées.");
   }
@@ -67,7 +73,7 @@ async function exécuter(adresse, référence, fichier) {
   let états;
   try { états = JSON.parse(await readFile(fichier, "utf8")); }
   catch { throw new ErreurRecette("Le fichier privé de sessions Playwright est illisible."); }
-  const sessions = await lireSessions(états, url);
+  const sessions = await lireSessions(états, url, scénario.sessions);
   const navigateur = await chromium.launch({ channel: "msedge", headless: true });
   try {
     const pages = await Promise.all(sessions.map(async (storageState) => {
@@ -77,16 +83,22 @@ async function exécuter(adresse, référence, fichier) {
       return contexte.newPage();
     }));
     const mesures = await mesurerLectures(pages, url, référence);
-    return { dateUTC: new Date().toISOString(), sessions: pages.length, cacheNavigateur: "désactivé par l’interception", mesures };
+    return { dateUTC: new Date().toISOString(), périmètre: scénario.nom,
+      sessions: pages.length, cacheNavigateur: "désactivé par l’interception", mesures };
   } finally { await navigateur.close(); }
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   try {
-    if (process.argv.length !== 5) throw new ErreurRecette("Usage : node tests/recette/45-lectures-cible.mjs ORIGINE RÉFÉRENCE FICHIER_SESSIONS.json");
-    const résultat = await exécuter(...process.argv.slice(2));
+    const [, , adresse, référence, fichier, option] = process.argv;
+    if (!adresse || !référence || !fichier || process.argv.length > 6) {
+      throw new ErreurRecette("Usage : node tests/recette/45-lectures-cible.mjs ORIGINE RÉFÉRENCE FICHIER_SESSIONS.json [--challenge|--capacite]");
+    }
+    const scénario = scénarioLectures(option);
+    const résultat = await exécuter(adresse, référence, fichier, scénario);
     console.log(JSON.stringify(résultat, null, 2));
-    if (Object.values(résultat.mesures).some(({ sousLaCible }) => sousLaCible < 95)) process.exitCode = 1;
+    if (Object.values(résultat.mesures).some(({ opérations, réussies, sousLaCible }) =>
+      scénario.nom === "challenge" ? réussies < opérations : sousLaCible < Math.ceil(opérations * 0.95))) process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof ErreurRecette ? error.message : "La mesure navigateur a été interrompue.");
     process.exitCode = 1;

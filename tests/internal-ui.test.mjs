@@ -17,6 +17,7 @@ function renderPage(path, screen, store) {
   const contracts = loadModule("lib/internal/contracts", {});
   const wrapper = { default: ({ children }) => React.createElement("div", null, children) };
   const modules = {
+    "@/lib/deposit/fields": loadModule("lib/deposit/fields", {}),
     "@/lib/internal/contracts": contracts,
     "@/lib/internal/session": {
       requireInternalIdentity: async () => "test-fixture",
@@ -109,7 +110,7 @@ test("Le détail affiche un dépôt en lecture seule et conserve le retour et le
   const view = renderDetail(async (actor, reference) => {
     assert.equal(actor, "test-fixture");
     assert.equal(reference, "NS-FIXTURE-1");
-    const request = { ...row(1), email: "test@example.com", phone: "0100000000", description: "Première ligne\n<strong>Texte</strong>", version: 2 };
+    const request = { ...row(1), email: "test?suivi@example.com", phone: "0100000000", description: "Première ligne\n<strong>Texte</strong>", version: 2 };
     return { access: "allowed", request, events: [
       { id: "1", kind: "creation", source: "public", status: "Nouvelle", createdAt: request.receivedAt },
       { id: "2", kind: "status_change", source: "internal", previousStatus: "Nouvelle", status: "En cours",
@@ -118,7 +119,7 @@ test("Le détail affiche un dépôt en lecture seule et conserve le retour et le
   });
   const markup = await view.render({ vue: "a-traiter", page: "2" });
   assert.match(markup, /\/interne\/demandes\?vue=a-traiter&amp;page=2/);
-  assert.match(markup, /mailto:test@example.com/);
+  assert.match(markup, /href="mailto:test%3Fsuivi@example\.com"/);
   assert.match(markup, /Première ligne\n&lt;strong&gt;Texte&lt;\/strong&gt;/);
   assert.match(markup, /Création par le dépôt public/);
   assert.match(markup, /agent@example.com · Nouvelle → En cours/);

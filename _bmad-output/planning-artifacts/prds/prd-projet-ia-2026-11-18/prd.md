@@ -34,6 +34,12 @@ Les sources sont conservées dans [source-besoin.md](source-besoin.md). Les orig
 
 Les décisions validées servent de référence à la suite du projet ; l'approbation globale est enregistrée en S19. Les obligations du cahier des charges restent obligatoires ; les décisions techniques non prises et les conditions d'exploitation ne sont pas considérées comme acquises par défaut.
 
+## Réalignement approuvé pour la remise du challenge
+
+La version remise est accessible en ligne sur une cible autorisée et vérifiée avec des données fictives. Le dossier contient l’URL, la version, les preuves, le guide utilisateur et le bilan de recette. Le pilote réel de deux semaines, la formation d’une équipe réelle, la comparaison des oublis et la décision de généralisation relèvent d’une ouverture ultérieure autorisée. Les contrôles et les décisions liés à l’usage de données réelles restent applicables à cette ouverture.
+
+La remise conserve les parcours métier, les protections et l’email. Le scénario de recette sur la cible est proportionné au challenge. Les preuves existantes sont réutilisées, y compris les dix réceptions d’emails, avec un contrôle ciblé sur la version déployée. Le choix de la cible, tout achat et tout déploiement restent soumis à un accord distinct.
+
 ## 2. Problème, objectif et utilisateurs
 
 ### Problème et résultat attendu
@@ -333,7 +339,9 @@ Les seuils sont ajustables techniquement et testés, notamment sur des réseaux 
 - Les champs ont des libellés, les erreurs sont compréhensibles et les états ne reposent pas uniquement sur les couleurs.
 - Les trois parcours sont vérifiés manuellement sur un navigateur actuel, à 360 et 1 280 pixels de largeur, sans défilement horizontal nécessaire pour le formulaire.
 
-Objectifs validés à vérifier sur un environnement représentatif [H10/S16] : scénario provisoire de 10 000 demandes et 20 utilisateurs internes simultanés, à ajuster selon les besoins réels de Nova Services. Viser 95 % des opérations de liste, de recherche et de détail en moins de 2 secondes, et 95 % des confirmations de dépôt en moins de 3 secondes, sans attendre l'email. Chaque type d'opération est mesuré séparément, de bout en bout, avec au moins 100 opérations par type, un réseau stable et des conditions de test documentées et conservées. Un résultat global ne peut pas masquer l'échec d'un type d'opération. Les écarts sont consignés ; ces chiffres ne sont ni des volumes réels déclarés ni des performances acquises.
+Pour la remise, mesurer séparément l’affichage du dépôt, de la liste, de la recherche et du détail sur la cible avec un jeu fictif proportionné. Consigner le nombre d’essais, les conditions, les durées, les erreurs et les écarts par parcours. Arrêter la mesure du dépôt à sa confirmation à l’écran. Corriger les blocages visibles.
+
+Pour une qualification de capacité plus large [H10/S16], conserver le scénario provisoire de 10 000 demandes et 20 utilisateurs internes simultanés, à ajuster selon les besoins réels, et 100 opérations par type. Les objectifs demeurent 95 % des lectures sous 2 secondes et 95 % des confirmations de dépôt sous 3 secondes.
 
 ### NFR-3 — Déploiement, version et retour arrière
 
@@ -343,7 +351,7 @@ Objectifs validés à vérifier sur un environnement représentatif [H10/S16] : 
 
 - Les données et paramètres de test ne sont pas ceux de production ; les secrets sont fournis hors du code.
 - Chaque déploiement est relié à une version précise du projet.
-- Une vérification après déploiement couvre dépôt, email, connexion et lecture d'une demande.
+- Une vérification après déploiement couvre dépôt, connexion et lecture d’une demande, ainsi qu’un contrôle ciblé de l’email sur une boîte de test maîtrisée. Les preuves des dix réceptions acquises restent au dossier.
 - La procédure de retour arrière décrit déclencheur, responsable, version à restaurer, vérifications et communication.
 
 **[CONFIRMÉ, H9/S15]** Un exercice hors production vérifie le retour à une version fonctionnelle compatible avec la base de données. La procédure ne supprime pas les demandes enregistrées après le déploiement et n'annule pas aveuglément une modification de base. Si une ancienne version ne peut pas fonctionner sans perte de ces demandes, elle ne constitue pas un retour de version acceptable ; une autre procédure de rétablissement compatible doit être prévue. Une restauration de données rendue nécessaire par un incident est une opération distincte, soumise à NFR-5 et à une perte potentielle explicitée avant exécution.
@@ -351,6 +359,8 @@ Objectifs validés à vérifier sur un environnement représentatif [H10/S16] : 
 ### NFR-4 — Logs et détection des erreurs
 
 **[CDC]** Consultation simple des erreurs et événements importants et détection rapide des problèmes. **[CONFIRMÉ, H9/S15]** Journaux réservés au responsable technique, avec date, environnement, version et identifiant technique permettant de relier les traces d'une même opération ; pas de description de demande, de commentaire d'intervention, de mot de passe, de jeton ni de coordonnées complètes.
+
+Pour la remise, vérifier une seule chaîne d’alerte sur la cible, indépendante de l’envoi métier. L’exercice couvre la réception et le rétablissement. Les canaux ou prestataires supplémentaires restent des choix d’exploitation.
 
 Événements à couvrir : erreurs de dépôt et de lecture, refus d'accès, échecs d'email, changements de comptes et catégories, déploiements et échecs de sauvegarde. Le refus d'accès ne doit pas révéler de données du compte visé. L'historique FR-9 reste l'outil métier pour suivre les statuts.
 
@@ -364,6 +374,8 @@ Objectifs validés à vérifier sur un environnement représentatif [H10/S16] : 
 ### NFR-5 — Sauvegarde et restauration
 
 **[CDC]** Les données nécessaires sont sauvegardées, avec une procédure de restauration. **[CONFIRMÉ, H9/S15]** Sauvegardes quotidiennes conservées 30 jours, protégées et restaurables. Les objectifs initiaux de RPO de 24 heures et de RTO d'un jour ouvré après prise en charge technique restent provisoires jusqu'à vérification de leur faisabilité avec l'infrastructure retenue ; ils ne constituent pas un engagement contractuel ni des résultats déjà démontrés.
+
+La remise exige un point complet, privé et chiffré, hors du serveur, protégé contre l’effacement et effectivement restauré en isolation. La tâche quotidienne laisse une preuve de succès et permet de détecter les échecs. Un second point dans la journée reste possible si les mesures le justifient.
 
 **Points de mesure confirmés dans le cadre de H9 :**
 
@@ -418,7 +430,7 @@ Les documents de ce PRD spécifient ces livrables futurs : ils ne prétendent pa
 
 ## 8. Réussite mesurable et validation
 
-**[CONFIRMÉ, H10/S16]** Pilote de deux semaines avec les collaborateurs, uniquement après validation des contrôles nécessaires à un usage réel : sécurité, protection des données et exploitation. Le nombre réel de collaborateurs doit être relevé avant le test de charge et l'ouverture générale. Le bilan documente résultats, incidents et écarts ; les anomalies bloquantes doivent être corrigées avant la décision de généralisation.
+La remise du challenge s’appuie sur les exercices fictifs, le guide utilisateur et le bilan de recette. Le pilote réel de deux semaines décrit en H10/S16 relève d’une phase ultérieure, après validation des contrôles nécessaires à un usage réel. Sa formation, ses mesures et sa décision de généralisation restent documentées pour cette phase.
 
 | Mesure | Résultat attendu et méthode | Exigences concernées |
 |---|---|---|
@@ -474,7 +486,7 @@ Les décisions Q-1 à Q-5 ont des responsables et des échéances ; elles ne son
 - **P-3 — Capacité et recette :** ajuster le scénario de charge aux besoins réels, mesurer séparément les performances, distinguer dépôt/acceptation/réception des emails et consigner les cas de réussite et d'échec. Corriger les anomalies bloquantes. Responsable : technique avec Nova Services, avant pilote puis avant généralisation.
 - **P-4 — Ouverture du pilote :** documenter la procédure de retranscription téléphone/email, identifier les responsables et contacts, finaliser les informations aux demandeurs et décisions Q-4, disposer de comptes et d'une version déployée identifiables ; n'utiliser de vraies données qu'après ces contrôles. Responsables : direction, référent fonctionnel et technique, avant pilote.
 
-Ces réserves ne créent pas de nouveau périmètre : elles rendent explicites les choix et preuves déjà exigés par H8 à H12. Elles sont bloquantes pour la production ou le pilote réel tant qu'elles ne sont pas levées ; elles ne signifient pas qu'une application ou des procédures existent déjà. L'approbation globale du PRD ne vaut ni choix implicite de prestataire, ni validation juridique, ni autorisation de mise en production.
+Ces réserves s’appliquent à l’ouverture aux données et utilisateurs réels. La remise en ligne du challenge sur données fictives suit le périmètre de réalignement ci-dessus et conserve les contrôles de sécurité et d’exploitation qui lui sont applicables. L’approbation du PRD ne vaut ni choix de prestataire, ni validation juridique, ni autorisation de déploiement.
 
 ## 10. Documents liés
 

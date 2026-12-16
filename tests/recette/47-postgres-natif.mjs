@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import { initialiser } from "./base-jetable.mjs";
+import { préparerStockageScaleway } from "./47-stockage-scaleway.mjs";
 
 const exécuter = promisify(execFile);
 const suffixe = process.platform === "win32" ? ".exe" : "";
@@ -21,7 +22,7 @@ async function portLocal() {
   return port;
 }
 
-export async function avecRestaurationNative(bin, exercice) {
+export async function avecRestaurationNative(bin, exercice, { stockageScaleway = false } = {}) {
   const clients = process.env.NOVA_RECETTE_PG_CLIENT_BIN || bin;
   const dossier = await mkdtemp(join(tmpdir(), "nova-restauration-47-"));
   const env = Object.fromEntries(Object.entries(process.env).filter(([nom]) => !/^PG/i.test(nom)));
@@ -79,12 +80,19 @@ export async function avecRestaurationNative(bin, exercice) {
   const archive = join(dossier, "base.dump");
   const rôles = join(dossier, "roles.sql");
   try {
+    const stockage = stockageScaleway ? await préparerStockageScaleway(dossier, clients, env) : null;
+    let preuve;
     await avecInstance("recette_source", async (source, connexion) => {
       await initialiser(source);
       await exercice(source, async () => {
+        if (stockage) {
+          preuve = await stockage.déposer(connexion);
+          return preuve;
+        }
         await lancer("pg_dump", ["--no-password", "--format=custom", "--file", archive], connexion);
         await lancer("pg_dumpall", ["--no-password", "--roles-only", "--no-role-passwords", "--file", rôles], connexion);
       }, (vérifier) => avecInstance("recette_reprise", async (restaurée, destination) => {
+        if (stockage) await stockage.récupérer(preuve, archive, rôles);
         await lancer("psql", ["--no-password", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", rôles], destination);
         await lancer("pg_restore", ["--no-password", "--exit-on-error", "--single-transaction", "--dbname", "postgres", archive], destination);
         const url = new URL(`postgresql://127.0.0.1:${destination.PGPORT}/postgres?sslmode=disable`);

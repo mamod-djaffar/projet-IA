@@ -5,8 +5,10 @@ import { once } from "node:events";
 import { appendFileSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { setTimeout as pause } from "node:timers/promises";
 import { stringToBase64URL } from "@supabase/ssr";
 import { chromium } from "playwright-core";
 import { mesurerEtSignaler, verifierConfigurationAlerte } from "../../scripts/exploitation/etat-sonde.mjs";
@@ -22,9 +24,11 @@ const updated = "nouveau-support@example.test";
 const password = "Mot-de-passe-fictif-uniquement";
 const monitorSecret = "secret-de-surveillance-fictif-uniquement";
 const healthPath = "/api/exploitation/sante";
-const loadTest = process.argv[2] === "--charge";
+const challengeLoad = process.argv[2] === "--performance-challenge";
+const loadTest = process.argv[2] === "--charge" || challengeLoad;
 const challengeNotice = process.argv[2] === "--notice-challenge";
 const pilotIntake = process.argv[2] === "--reprise-pilote";
+const pilotTraining = process.argv[2] === "--formation-pilote";
 const restoreScreen = process.argv[2] === "--restauration-ecran";
 const confirmationFailure = process.argv[2] === "--sonde-echec-email";
 const interactiveProbe = confirmationFailure && process.argv.includes("--interactif");
@@ -40,7 +44,7 @@ if (process.argv.includes("--guide-healthchecks") && (!confirmationFailure || in
   throw new Error("L’option --guide-healthchecks s’utilise avec --sonde-echec-email seul.");
 }
 const production = loadTest && process.argv.includes("--production");
-const screenLoad = loadTest && process.argv.includes("--ecran");
+const screenLoad = challengeLoad || (loadTest && process.argv.includes("--ecran"));
 const screenWitness = loadTest && process.argv.includes("--ecran-temoin");
 const witnessListOnly = screenWitness && process.argv.includes("--liste");
 const warmHttpTransport = process.argv.includes("--connexions-http-pretes");
@@ -50,8 +54,8 @@ if (process.argv.includes("--liste") && !screenWitness) {
 if (warmHttpTransport && !witnessListOnly) {
   throw new Error("L’option --connexions-http-pretes exige le diagnostic ciblé --liste.");
 }
-const people = 20;
-const requests = 10_000;
+const people = challengeLoad ? 2 : 20;
+const requests = challengeLoad ? 25 : 10_000;
 const users = loadTest ? Array.from({ length: people }, (_, i) => ({
   id: randomUUID(), email: `agent-${i}@example.test`, role: "collaborator", state: "active",
 })) : [
@@ -59,6 +63,7 @@ const users = loadTest ? Array.from({ length: people }, (_, i) => ({
   { id: randomUUID(), email: "agent@example.test", role: "collaborator", state: "active" },
   { id: randomUUID(), email: "inactif@example.test", role: "collaborator", state: "disabled" },
 ];
+if (pilotTraining) users.push({ id: randomUUID(), email: "agent-2@example.test", role: "collaborator", state: "active" });
 
 async function fillDeposit(page, subject, description, { name = "Visiteur fictif", email = "visiteur@example.test", phone = "0100000000" } = {}) {
   for (const [label, value] of [
@@ -105,6 +110,21 @@ async function listen(server) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   return server.address().port;
+}
+
+async function attendrePortFermé(port) {
+  const échéance = Date.now() + 5000;
+  while (Date.now() < échéance) {
+    const fermé = await new Promise((resolve) => {
+      const socket = createConnection({ port, host: "127.0.0.1" });
+      socket.once("error", (error) => resolve(error.code === "ECONNREFUSED"));
+      socket.once("connect", () => { socket.destroy(); resolve(false); });
+      socket.setTimeout(500, () => { socket.destroy(); resolve(false); });
+    });
+    if (fermé) return;
+    await pause(100);
+  }
+  throw new Error("Le port du serveur de recette reste ouvert après son arrêt.");
 }
 
 async function application(dbUrl, authPort, run) {
@@ -174,20 +194,17 @@ async function application(dbUrl, authPort, run) {
     trace("banc.pret");
     await run(origin, receiptPath);
   } finally {
-    if (server.pid && server.exitCode === null) {
-      const exited = once(server, "exit");
+    if (server.pid && server.exitCode === null && server.signalCode === null) {
+      const exited = once(server, "exit", { signal: AbortSignal.timeout(10_000) });
       if (process.platform === "win32") {
         const stopped = spawnSync("taskkill.exe", ["/PID", String(server.pid), "/T", "/F"], { windowsHide: true });
-        if (stopped.status !== 0) {
-          server.kill();
-          throw new Error("Arrêt du serveur de recette non confirmé. Libérez ses processus avant une nouvelle mesure.",
-            { cause: stopped.error });
-        }
+        if (stopped.status !== 0) server.kill();
       } else {
         server.kill();
       }
       await exited;
     }
+    if (server.pid) await attendrePortFermé(port);
   }
 }
 
@@ -302,7 +319,7 @@ async function exerciseConfirmationFailure(origin, receiptPath, db) {
   }
   await recordFixtureConfirmationFailure(db);
 
-  const heartbeat = "https://hc-ping.com/a6d7735a-8e04-4db4-b0af-2d12ace41e13";
+  const heartbeat = "https://hc-ping.com/00000000-0000-0000-0000-000000000000";
   let signals = 0;
   const testResult = await mesurerEtSignaler({
     NOVA_MONITOR_ORIGIN: origin, NOVA_MONITOR_SECRET: monitorSecret, NOVA_MONITOR_HEARTBEAT_URL: heartbeat,
@@ -378,7 +395,7 @@ async function reportLoad(db, measures, measurement) {
   console.log(JSON.stringify({ environnement: {
     next: production ? "production locale" : "développement local", auth: "fictif",
     base: production ? "PGlite jetable derrière un relais TLS local" : "PGlite TCP jetable", mesure: measurement,
-  },
+  }, périmètre: challengeLoad ? "échantillon pédagogique local" : "banc de capacité local",
     demandesInitiales: requests, sessions: people, mesures: measures, envoisDéclenchés: 0 }, null, 2));
 }
 
@@ -529,6 +546,40 @@ async function findFixtureDeposit(page, origin, reference) {
   return page.getByRole("region", { name: "Dépôt original", exact: true });
 }
 
+async function exercisePilotTraining(origin, db) {
+  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  try {
+    const form = await browser.newPage();
+    const agents = users.filter(({ role, state }) => role === "collaborator" && state === "active");
+    const preuves = [];
+    for (const [index, user] of agents.entries()) {
+      const objet = `Demande fictive de formation ${index + 1}`;
+      await form.goto(origin);
+      await fillDeposit(form, objet, "Contenu fictif pour l’exercice de formation");
+      const reference = await submitFixtureDeposit(form);
+      const agent = await browser.newPage();
+      await signIn(agent, origin, user);
+      await agent.waitForURL("**/interne/demandes");
+      const détail = await findFixtureDeposit(agent, origin, reference);
+      await détail.getByText(objet, { exact: true }).waitFor();
+      const traitement = agent.getByRole("region", { name: "Traitement", exact: true });
+      await traitement.getByLabel("Nouveau statut", { exact: true }).selectOption("En cours");
+      await traitement.getByRole("button", { name: "Enregistrer le traitement", exact: true }).click();
+      await agent.getByRole("region", { name: "Historique", exact: true }).getByRole("listitem")
+        .filter({ hasText: "Nouvelle → En cours" }).waitFor();
+      await agent.goto(origin + "/interne/demandes");
+      await agent.getByRole("link", { name: "À traiter", exact: true }).click();
+      const ligne = agent.getByRole("row").filter({ has: agent.getByRole("link", { name: reference, exact: true }) });
+      await ligne.getByText("En cours", { exact: true }).waitFor();
+      preuves.push({ exercice: index + 1, résultat: "réussi" });
+      await agent.close();
+    }
+    const { rows: [{ envois }] } = await db.query("SELECT count(*)::int AS envois FROM nova.confirmation_attempts");
+    assert.equal(envois, 0);
+    console.log(JSON.stringify({ date: new Date().toISOString(), environnement: "fictif local", preuves, envois }));
+  } finally { await browser.close(); }
+}
+
 async function exerciseRestoredScreens(bin) {
   const subject = "Demande fictive présente avant restauration";
   await avecRestaurationNative(bin, async (source, sauvegarder, restaurer) => {
@@ -607,6 +658,7 @@ if (restoreScreen) {
       if (loadTest) return (screenLoad || screenWitness ? measureScreen : measureLoad)(origin, cookies, db);
       if (challengeNotice) return exerciseChallengeNotice(origin);
       if (pilotIntake) return exercisePilotIntake(origin);
+      if (pilotTraining) return exercisePilotTraining(origin, db);
       if (confirmationFailure) return exerciseConfirmationFailure(origin, receiptPath, db);
       await exerciseProbe(origin, receiptPath);
       const browser = await chromium.launch({ channel: "msedge", headless: true });
@@ -676,7 +728,7 @@ if (restoreScreen) {
         await publicPage.goto(origin);
         const quota = await publicPage.evaluate(async () => {
           const values = {
-            name: "Visiteur fictif", email: "quota@example.test", phone: "0100000000",
+            name: "Visiteur fictif", email: "quota?suivi@example.test", phone: "0100000000",
             category: "informations", subject: "Recette seuil", description: "Données fictives",
           };
           const send = async (key) => {
@@ -710,6 +762,8 @@ if (restoreScreen) {
         await agent.getByRole("table").getByRole("link", { name: quota.first.reference, exact: true }).click();
         await agent.waitForURL((url) => url.pathname === `/interne/demandes/${quota.first.reference}`);
         await agent.getByText("Données fictives", { exact: true }).waitFor();
+        const contact = agent.getByRole("link", { name: "quota?suivi@example.test", exact: true });
+        assert.equal(await contact.getAttribute("href"), "mailto:quota%3Fsuivi@example.test");
         await agent.goto(origin + "/interne/demandes");
         await search.fill("Aucune correspondance de recette");
         await submitSearch.click();

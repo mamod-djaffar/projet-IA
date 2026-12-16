@@ -124,7 +124,7 @@ Chaque écran possède les états ci-dessous. Une erreur de réseau n'est jamais
 - Si le compte est désactivé, ne pas continuer à montrer une demande par une navigation locale ou une réponse en cache. La gestion serveur reste une exigence, pas un effet de maquette.
 - Le serveur doit retrouver le même dépôt après interruption réseau ; le navigateur ne crée pas un nouvel envoi volontaire pour « réessayer ». Le mécanisme et sa durée de validité relèvent de la conception.
 - Une catégorie désactivée entre ouverture et envoi du formulaire produit une erreur explicite, conserve les autres champs et propose la liste active actualisée.
-- Accepter un email ne permet jamais d'afficher « reçu » ; les dix emails de recette seront suivis aux trois étapes prévues en H10.
+- Accepter un email ne permet jamais d’afficher « reçu ». Les preuves acquises des dix emails restent au dossier. Un contrôle ciblé est effectué sur la version déployée.
 
 ## Interaction Primitives
 

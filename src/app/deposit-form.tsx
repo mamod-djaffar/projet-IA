@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
-  emptyValues, fields, fieldOrder, sensitiveDataHelp, validate,
+  emailLink, emptyValues, fields, fieldOrder, sensitiveDataHelp, validate,
   type Category, type Errors, type Field, type SubmissionResult, type Values,
 } from "@/lib/deposit/fields";
 import ConfirmationEmailStatus from "./confirmation-email-status";
@@ -241,7 +241,7 @@ export default function DepositForm({
           <noscript><p>Activez JavaScript pour remplir et envoyer ce formulaire.</p></noscript>
         </>
       )}
-      <footer className="support">Besoin d’aide ? <a href={`mailto:${contact}`}>{contact}</a></footer>
+      <footer className="support">Besoin d’aide ? <a href={emailLink(contact)}>{contact}</a></footer>
     </>
   );
 }

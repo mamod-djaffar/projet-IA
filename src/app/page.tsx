@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { emailLink } from "@/lib/deposit/fields";
 import { readPublicSettings } from "@/lib/deposit/store";
 import { readPrivacyNotice } from "@/lib/deposit/privacy-notice";
 import { diagnostic } from "@/lib/diagnostics";
@@ -32,7 +33,7 @@ async function PublicDeposit() {
     <div className="panel" role="status">
       <h1>Déposer une demande</h1>
       <p>Le formulaire est momentanément indisponible. Réessayez dans quelques instants.</p>
-      {settings && <p>Besoin d’aide ? <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a></p>}
+      {settings && <p>Besoin d’aide ? <a href={emailLink(settings.supportEmail)}>{settings.supportEmail}</a></p>}
     </div>
   );
 }

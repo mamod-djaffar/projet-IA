@@ -17,4 +17,20 @@ Le 10 décembre 2026, Mamod a accepté le cadre du pilote, le cadre d’exploita
 | Données personnelles | Identité et contact du responsable du traitement, contact d’exercice des droits, base juridique, destinataires et prestataires, durées et exceptions justifiées. Approuver le texte avant insertion dans le formulaire et consigner la vérification humaine de la procédure. [Brouillon de notice](notice-donnees-brouillon.md) |
 | Emails | Attendre le résultat de la référence déjà acceptée. À la reprise, utiliser le relevé existant pour vérifier l’issue de cette référence. Les autres essais se font sur des références ou des comptes fictifs dédiés. |
 
-La publication d’essai, l’audit global et l’ouverture du pilote restent trois décisions distinctes. [Relevé d’exploitation](tests/4-exploitation-et-ouverture.md)
+Le 15 décembre 2026, Mamod a reporté la désignation du responsable et des contacts au choix de l’exploitant. Il a retenu le cadre de conservation comme base à faire approuver et la procédure d’exercice des droits, y compris la confirmation de l’effacement ciblé auprès de Scaleway TEM. Les décisions et preuves encore attendues pour l’usage réel sont reprises dans le dossier 4.8. [Notice et preuves](notice-donnees-brouillon.md)
+
+## Décisions validées pour la suite de la recette
+
+| Sujet | Accord de Mamod | Suite à confirmer |
+|---|---|---|
+| Stockage | Réutiliser un profil d’inspection existant si ses droits se limitent aux quatre contrôles du bucket. Conserver les droits limités du writer et du reader. | En l’absence de profil conforme, demander à Scaleway les autorisations minimales documentées et l’explication des refus. |
+| Cible de recette | VPS-1 OVHcloud en France, au mois sans engagement, pour Next.js. Supabase reste en place pour PostgreSQL et Auth. | Confirmer le tarif et les conditions au panier, puis la capacité sur la cible. Obtenir une autorisation distincte pour l’achat et pour le déploiement. [Préparation](tests/4-preparation-vps-1.md) |
+| Challenge et données | Mamod représente la direction du projet fictif. Il valide la notice pédagogique, les durées des données fictives et la répartition des responsabilités. Les durées d’usage réel restent des propositions. | Nommer les responsables et suppléants, joindre les preuves et présenter le dossier d’ouverture pour accord séparé. |
+
+## Réalignement de la remise validé par Mamod
+
+- Remettre une version en ligne sur des données fictives, avec exercices, guide utilisateur et bilan de recette. Le pilote réel, sa formation et la décision de généralisation relèvent d’une ouverture ultérieure autorisée.
+- Dimensionner la cible selon le besoin. Prévoir une sauvegarde quotidienne externe protégée et restaurée. Vérifier une seule chaîne d’alerte fonctionnelle. Une alternative à Scaleway demande une preuve de protections équivalentes et un accord sur le stockage.
+- Mesurer les parcours de façon proportionnée et reprendre les preuves email déjà acquises. Un contrôle ciblé sur la version déployée reste nécessaire.
+
+La publication, l’audit global, la remise et l’ouverture du pilote restent des décisions distinctes. [Relevé d’exploitation](tests/4-exploitation-et-ouverture.md)

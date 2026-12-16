@@ -40,10 +40,13 @@ test("Un accès public ou une durée de verrouillage différente empêchent de d
 test("Une politique absente et un refus d’accès sont distingués sans afficher l’erreur AWS", async () => {
   const secretFictif = "valeur-fictive-confidentielle";
   for (const [code, attendu] of [["NoSuchBucketPolicy", "absente"], ["AccessDenied", "non_vérifié"]]) {
-    const erreur = Object.assign(new Error(secretFictif), { stderr: `Erreur (${code}) ${secretFictif}` });
-    const résultat = await vérifierStockage("bucket-fictif", "profil-fictif", simuler({ "get-bucket-policy-status": erreur }));
+    const erreur = Object.assign(new Error(secretFictif), { stderr: `An error occurred (${code}) ${secretFictif}` });
+    const motifs = [];
+    const résultat = await vérifierStockage("bucket-fictif", "profil-fictif",
+      simuler({ "get-bucket-policy-status": erreur }), (...motif) => motifs.push(motif));
     assert.equal(résultat.politiqueDuBucket, attendu);
     assert.equal(résultat.conforme, attendu === "absente");
     assert.ok(!JSON.stringify(résultat).includes(secretFictif));
+    assert.deepEqual(motifs, code === "AccessDenied" ? [["get-bucket-policy-status", "AccessDenied"]] : []);
   }
 });

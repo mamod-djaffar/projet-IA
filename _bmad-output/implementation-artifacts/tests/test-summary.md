@@ -1,56 +1,73 @@
-# Recette des stories 1.3 et 1.4
+# Nova Services — Assurance qualité et revue de sécurité du challenge
 
-Le script de préparation et le test navigateur sont prêts à relire. Le test utilise uniquement l’application locale `http://127.0.0.1:3000`. Avant son lancement, vérifier que ce serveur pointe vers la recette Supabase. Les stories restent en revue jusqu’à la vérification des critères.
+Périmètre du 16 décembre 2026 : les 27 stories du challenge sur données fictives, FR-1 à FR-11 et NFR-1 à NFR-7. Les exercices du pilote réel restent disponibles pour une phase facultative. [Critères](../../planning-artifacts/epics.md) · [Détail des 27 stories](../suivi-27-stories.md)
 
-## Scripts à examiner avant accord
+**État BMAD : 18 terminées, 9 en cours.** Les stories ouvertes sont 2.2, 4.1, 4.2, 4.5, 4.6, 4.7, 4.8, 4.9 et 5.2. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
 
-- `tests/recette/1314-donnees-fictives.sql` ajoute trois profils et exactement 26 demandes fictives identifiées par le préfixe `NS-1314`. Les trois statuts comportent 9 demandes Nouvelle, 9 En cours et 8 Traitée. Le script s’arrête si un identifiant est déjà associé à des données différentes. Une seconde exécution avec les mêmes données conserve le lot. Il ne contient aucune suppression, aucune mise à jour et aucune mise en file d’email.
-- `tests/recette/1314-lancer.ps1` demande les trois mots de passe dans des invites masquées. Il transmet les valeurs au processus de test uniquement. Aucun fichier de secrets, rapport contenant les mots de passe ou état de session n’est créé.
-- `tests/recette/1314-navigateur.test.mjs` pilote Edge. Il vérifie la connexion des deux profils actifs, les identifiants refusés, le compte désactivé, la fermeture de l’accès, les six champs, le tri, la pagination, le filtre et les fiches à 360 px. Les essais de connexion passent par Supabase Auth et par les compteurs ordinaires de tentatives, avec leur purge automatique des entrées expirées.
-- `tests/internal-ui.test.mjs` vérifie localement le rendu de la liste à partir de résultats simulés, dont le chargement, l’absence de données et le lien Réessayer. Ce test n’appelle aucun service distant.
+## Plan de test et preuves
 
-## Interventions manuelles après accord
-
-1. Dans l’administration privée de Supabase Auth, créer les trois utilisateurs ci-dessous avec trois mots de passe propres à ces essais. Confirmer chaque compte dans l’interface de création. Le compte désactivé doit aussi être confirmé dans Auth, car Nova Services applique ensuite sa désactivation dans le profil.
-
-   | Adresse fictive | Profil donné par le script |
-   |---|---|
-   | `nova-recette-1314-admin@example.com` | Administrateur actif |
-   | `nova-recette-1314-collaborateur@example.com` | Collaborateur actif |
-   | `nova-recette-1314-desactive@example.com` | Collaborateur désactivé |
-
-2. Exécuter le SQL complet dans le projet de recette avec le compte SQL administrateur. Le résultat doit afficher 9, 9 et 8 demandes selon le statut. Garder les données existantes. Lancer ensuite le script de navigateur depuis PowerShell.
-
-   ```powershell
-   & .\tests\recette\1314-lancer.ps1
-   ```
-
-3. Après un premier passage réussi, redémarrer Next.js et relancer ce même script. La vérification automatique doit retrouver les mêmes 26 références. L’ancienne vérification du premier administrateur par la procédure privée reste celle de Mamod.
-
-## Couverture et validation
-
-| Critère | Preuve préparée | Reste à confirmer |
+| Stories et critères | Contrôle local ou preuve acquise | Contrôle restant |
 |---|---|---|
-| 1.3.1 Comptes actifs, aucune inscription publique | Script navigateur avec les profils administrateur et collaborateur. Premier administrateur déjà vérifié par Mamod. | Exécuter la recette. |
-| 1.3.2 Erreur générique et accès fermé | Deux tentatives invalides et accès direct refusé dans le navigateur. | Exécuter la recette. |
-| 1.3.3 Déconnexion, retour, actualisation et accès direct | Script navigateur avec une session par scénario. | Exécuter la recette. |
-| 1.3.4 Session expirée, désactivation et refus de rôle | Le navigateur vérifie la perte de session, le profil désactivé et le retour depuis l’écran d’accès. Les tests locaux vérifient la réponse d’expiration et le refus par rôle. | Une perte de cookies ne reproduit pas une expiration Auth réelle. Aucune page réservée à l’administrateur ne permet encore de vérifier un refus de rôle de bout en bout. Le retour est testé depuis l’écran d’accès. |
-| 1.4.1 Six champs, demande conservée après redémarrage | Le navigateur vérifie les champs et la présence des 26 références. Le dépôt de Jean Dupont a déjà été retrouvé par Mamod. | Redémarrer Next.js entre les deux passages. |
-| 1.4.2 Ordre décroissant, 25 par page et compteur | Navigateur, sur toutes les pages. | Exécuter la recette. |
-| 1.4.3 Nouvelle et En cours, exclusion de Traitée | Navigateur, avec les trois statuts en base. | Exécuter la recette. |
-| 1.4.4 Tableau, fiches et états | Navigateur pour les champs à 1 280 et 360 px. Test local du rendu pour les trois états. | Exécuter le navigateur. Les états vides et d’erreur sont vérifiés en simulation afin de préserver les données de recette. |
+| 1.1–1.2 · FR-1 à FR-3 | Formulaire, champs invalides, dépôt atomique, référence et reprise. Preuves manuelles et vérification en base acquises. Tests des réponses HTTP hors contrat. | Un dépôt fictif sur la version publiée sert de preuve commune. |
+| 1.3–1.6 · FR-4 à FR-7 | Preuves connectées de connexion, expiration, retrait d’accès, pagination, recherche, filtres et détail. Banc isolé pour rôles, recherche et lecture. | Connexion et recherche de la référence de remise sur la cible. |
+| 1.7–1.8 · FR-8 et FR-9 | Recette connectée des transitions, de l’historique, du conflit et de la conservation du brouillon. Tests du traitement et exercice fictif de suivi. | Vérifier le traitement sur le dossier fictif de démonstration. |
+| 2.1–2.3 · FR-3 | Réceptions, rapprochements TEM et relance unique acquis. Tests simulés sur état incertain et reprise. | Alerte de l’échec définitif et retour normal pour 2.2, en commun avec 4.6. Contrôle email ciblé de la version publiée. |
+| 3.1–3.5 · FR-10 et FR-11 | Invitations, activation, renvoi explicite et récupération vérifiés en recette réelle. Contrôles de rôle, catégories et support par tests SQL ou navigateur et preuves consignées dans le suivi. | Confirmer sur la cible les permissions et le contact avec les comptes fictifs existants. |
+| 4.1–4.2 · NFR-1 et NFR-3 | Prévol et retour de version local acquis. Paquet Next.js autonome vérifié. Contrôles des rôles et de la configuration de la boucle locale disponibles. | Image Docker sur le VPS, HTTPS, isolation effective, droits Supabase et retour à une version compatible sur la même base. |
+| 4.3–4.5 · NFR-1 et NFR-2 | Quotas et parcours clavier, mobile et zoom validés. Petit banc navigateur et preuve Yahoo 10/10 acquis. | Petit échantillon de dépôt, liste, recherche et détail sur le VPS avec délais et erreurs relevés. Un seul email ciblé sur la version publiée. |
+| 4.6–4.7 · NFR-4 et NFR-5 | Sonde, relais simulé, réception Healthchecks sur sonde fictive et restauration native isolée avec envois coupés. Chemin du reçu harmonisé. | Chaîne d’alerte réelle sur la cible. Qualification du profil d’export Supabase, première archive protégée, restauration et délais. |
+| 4.8 · NFR-6 | Notice relue par Mamod, contact joignable, procédure fictive et réapplication des suppressions après restauration locale. | Vérifier la notice et le lien sur la version publiée. Les décisions propres aux données réelles relèvent d’une ouverture ultérieure. |
+| 4.9, 5.1 et 5.2 · NFR-7 | Exercice 5.1 clôturé, guide disponible et bilan relu. | Ajouter URL, version, preuves, écarts et décision dans le dossier. |
 
-La lecture en base avec les profils peut également être vérifiée par `tests/internal-rls.test.mjs`, en renseignant les trois UUID fictifs en variables de test. L’expiration réelle et le refus de rôle de bout en bout doivent être documentés avant la validation BMAD.
+## Revue de sécurité
 
-## Vérifications faites avant l’accord
+Relecture directe, sans sous-agents, des droits, des cas limites et des preuves de recette avec les critères de bmad-code-review.
 
-- 18 tests locaux réussis. Les deux tests d’intégration configurables et la recette navigateur connectée ont été laissés en attente. Edge a été démarré par Playwright sur une page locale de test.
-- Le SQL et le lanceur PowerShell passent l’analyse de syntaxe. Dans une base PostgreSQL jetable, le lot ajoute exactement 26 demandes, conserve le dépôt préexistant et sa file, puis se rejoue sans doublon. L’absence de comptes et la collision de données provoquent l’annulation de la transaction.
-- Aucun script de ce lot n’a contacté Supabase. Les statuts BMAD restent en revue.
+| Domaine | Points contrôlés | Reste sur la cible |
+|---|---|---|
+| Authentification et rôles | Identité vérifiée côté serveur, profil actif, invalidation de session, rôles SQL séparés et filtrage des lignes. Les actions d’administration recontrôlent le droit côté base. | Refaire le contrôle des rôles et des refus derrière le proxy. |
+| Données et secrets | Cookies HttpOnly et Secure en production, TLS PostgreSQL, secrets exclus du contexte de construction, reçu et CA montés en lecture seule. | Vérifier permissions, secrets injectés et accès réseau sur le VPS. |
+| Entrées, SQL, XSS et CSRF | Relecture des validations et des requêtes paramétrées. Textes affichés via React, adresses encodées pour les liens mail. Actions utilisant le contrôle d’origine Next.js, routes JSON et contrôles de session ou secrets selon l’endpoint. | Vérifier l’origine et les en-têtes effectivement transmis par le proxy. |
+| Anti-abus | Quotas côté base, protection des reprises et adresse observée par Nginx. | Vérifier le chemin réseau sur la cible. |
+| Dépendances et infrastructure | Avis npm, comptes du conteneur, port Next.js lié à la boucle locale, journal Nginx sans paramètres, cadence des unités et TLS Supabase. | Examiner l’image Linux construite, les paquets système installés, le certificat et la configuration active de Nginx. |
+| Journalisation et reprise | Traces structurées, rapports sans secrets, refus de publier un reçu non vérifié, reprise isolée et coffre distinct. | Contrôler les journaux de la cible et conserver les preuves de chiffrement, d’intégrité et de restauration du point réel. |
 
-## Résultats du 9 décembre 2026
+## Anomalies confirmées
 
-- Mamod a effectué deux passages en recette avec cinq scénarios réussis à chaque passage, dont un après redémarrage de Next.js. Les contrôles locaux couvrent le chargement, la liste vide et l’erreur. La story 1.4 est terminée.
-- Le test d’expiration utilise le SDK Supabase avec un cookie de session expiré et une réponse `session_expired` contrôlée. Il vérifie la redirection vers la connexion. La frontière de prérendu évite désormais de démarrer la vérification de session avant la requête.
-- La story 1.3 reste en revue. Le retour depuis l’écran d’accès est testé. Le refus de rôle de bout en bout sera vérifié lorsqu’une page réservée à l’administrateur sera disponible.
-- Après application de la migration de la story 1.6, `tests/recette/1314-lancer.ps1 -Detail` ajoute l’ouverture du dépôt original, le retour à la liste, la référence introuvable et la fermeture du détail hors session.
+| Criticité | Constat | Correction ou suite |
+|---|---|---|
+| Critique à modérée · dépendances de développement | L’audit initial signale cross-spawn et la chaîne TypeScript ESLint liée à minimatch. | Le verrou passe à cross-spawn 7.1.2 et TypeScript ESLint 8.76.0 avec minimatch 11.0.13, dans les plages déjà acceptées. [Avis cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) · [Avis minimatch](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
+| Moyenne · configuration de sécurité | Le contrôle TLS de l’application acceptait une valeur verify-full accompagnée d’une deuxième valeur ambiguë. | Le pool refuse désormais cette configuration avant connexion. Le test a échoué avant correction et réussit après correction. |
+| Moyenne · intégrité du lien | Certains signes autorisés dans une adresse email pouvaient être interprétés comme des séparateurs d’URL dans un lien mailto. | Encodage identique sur le formulaire, la notice, le support et le détail. Le test vérifie l’adresse restituée et l’absence de paramètres. |
+| Moyenne · fiabilité de la recette | Les assertions Edge avaient abouti mais l’arrêt du serveur temporaire avait échoué sous Windows. | Le banc vérifie désormais la sortie du processus et la fermeture de son port dans un délai borné. |
+| Faible · configuration d’exploitation | Deux guides indiquaient des chemins différents pour le reçu. | Alignement sur le répertoire monté par Compose. |
+
+## Résultats de l’exécution
+
+- Suite Node du dépôt : **74 réussites, 0 échec et 3 scénarios connectés ignorés**. Les trois scénarios demandent des profils de recette configurés. Les preuves existantes de dépôt interrompu, de droits PostgreSQL et de quotas restent au dossier.
+- Huit tests de prévol et de mesure des lectures réussis. Le scénario Edge isolé a réussi après correction de l’arrêt du serveur. Il couvre la sonde, les profils, la propagation du support, les quotas, la recherche et la notice. Aucune tentative d’envoi.
+- Banc WSL de sauvegarde réussi avec opérations PostgreSQL et objet simulées. La preuve réelle de restauration native acquise précédemment conserve son périmètre d’instance isolée.
+- Vérification complémentaire de l’export réussie sur base locale jetable. Le précontrôle signale les droits insuffisants et donne zéro écart lorsque le jeu Nova/Auth est entièrement lisible. Ce résultat porte sur le précontrôle et le jeu fictif.
+- ESLint et TypeScript passent. Après correction, les audits npm complet et de production renvoient chacun zéro vulnérabilité connue applicable. Le diff du verrou concerne 16 entrées de développement et aucune dépendance de production.
+
+### Scénarios ignorés dans la suite sans configuration
+
+| Test | Condition de lancement | Preuve utilisable pour la remise |
+|---|---|---|
+| Dépôt interrompu et répétitions · 1.2 | Serveur sur la boucle locale et base dédiée `nova_story12_test`, fournis par `NOVA_DEPOSIT_TEST_URL` et `NOVA_DEPOSIT_TEST_DATABASE_URL`. | Sept tests et contrôle Edge antérieurs, puis coupure et reprise manuelles validées par Mamod. Le test exact reste ignoré dans la suite standard. Le parcours et la transaction SQL concernés sont inchangés. [Preuve 1.2](../spec-1-2-retrouver-le-resultat.md#verification) |
+| Droits directs PostgreSQL · 4.2 | Base migrée, connexion de recette `NOVA_RLS_TEST_DATABASE_URL` et trois identités fictives actives ou désactivées. | Test exact rejoué sur une base migrée jetable : le visiteur et le compte désactivé ne voient aucune ligne, les deux profils actifs voient les mêmes lignes, les écritures directes et la lecture de la clé restent interdites. La preuve sur la cible reste attendue. |
+| Expiration des quotas · 4.3 | Mode jetable `NOVA_RECETTE_LIMITES=1` ou base dédiée locale. | Test exact rejoué en mode jetable : expiration, reprise avec la même référence et compteurs de connexion vérifiés. [Preuves des quotas](4-3-preuves-limites.md) |
+
+Ce rejeu ciblé donne **2 réussites et aucun scénario ignoré**. Le résultat de la suite standard reste **74 réussites et 3 scénarios ignorés**. Aucun envoi réel.
+
+## Export et surveillance
+
+- **Supabase.** Une lecture de métadonnée a confirmé PostgreSQL 17.11, compatible avec le client d’export 18 installé dans WSL. Le précontrôle SQL indique les tables requises manquantes, les lectures refusées et celles soumises au filtrage des lignes. Le test PostgreSQL embarqué couvre ces trois cas. Les fichiers de service privés de sauvegarde sont absents sur WSL. Le contrôle n’a donc pas été exécuté avec un compte dédié sur Supabase. Après configuration du profil dédié, vérifier l’export sous TLS vérifié, inspecter l’inventaire sans afficher de données, puis restaurer en espace isolé. Le précontrôle ne couvre pas à lui seul les rôles gérés, les secrets de reprise ni les paramètres Auth. [Procédure d’export et de restauration Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- **Healthchecks.** Le contrôle sans signal confirme que la sonde Nova locale répond et indique une file **incertaine** et une sauvegarde **indisponible**. Aucun relais privé n’est configuré dans l’environnement local. Le contrôle Healthchecks réel n’a reçu aucun signal dans ce lot. La preuve pédagogique de réception est conservée.
+- **Stockage.** Les quatre refus de lecture Scaleway restent ouverts auprès du support. Aucun objet ni droit distant n’a été modifié.
+
+## Séance manuelle regroupée
+
+Sur la cible autorisée, ouvrir le formulaire avec une fenêtre privée, vérifier la notice et le contact, puis déposer une demande fictive et noter sa référence. Utiliser uniquement la boîte de recette autorisée pour le contrôle email ciblé et relever réception et état administrateur. Dans une session collaborateur, retrouver la référence dans **À traiter**, afficher le dépôt original, la traiter et lire l’historique. Vérifier qu’un collaborateur ne peut ouvrir les réglages administratifs. Réutiliser la référence après retour à la version précédente. Confirmer l’heure de réception de l’alerte puis du rétablissement sur le contrôle dédié de recette. L’équipe technique exécutera les précontrôles réseau, TLS, performances et sauvegarde. [Recette groupée](4-cible-recette-groupee.md)
+
+La remise reste ouverte jusqu’à la production des preuves de la cible et à la restauration d’une archive externe protégée.

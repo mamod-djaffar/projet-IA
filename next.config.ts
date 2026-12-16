@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
+const standalone = process.env.NOVA_BUILD_STANDALONE === "1";
 const nextConfig: NextConfig = {
+  ...(standalone ? { output: "standalone", outputFileTracingRoot: process.cwd() } : {}),
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
@@ -16,6 +18,7 @@ const nextConfig: NextConfig = {
     }];
   },
   turbopack: {
+    ...(standalone ? { root: process.cwd() } : {}),
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

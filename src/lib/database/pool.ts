@@ -17,8 +17,12 @@ export function databasePool(database: Database) {
   const { env, max } = databaseOptions[database];
   const connectionString = process.env[env];
   if (!connectionString) throw new Error("Connexion PostgreSQL absente.");
-  if (process.env.NODE_ENV === "production" && new URL(connectionString).searchParams.get("sslmode") !== "verify-full") {
-    throw new Error("La connexion de production exige la vérification TLS.");
+  if (process.env.NODE_ENV === "production") {
+    const url = new URL(connectionString);
+    const modes = url.searchParams.getAll("sslmode");
+    if (!["postgres:", "postgresql:"].includes(url.protocol) || modes.length !== 1 || modes[0] !== "verify-full") {
+      throw new Error("La connexion de production exige la vérification TLS.");
+    }
   }
 
   const connectionTimeoutMillis = database === "confirmation" ? 8000 : 3000;

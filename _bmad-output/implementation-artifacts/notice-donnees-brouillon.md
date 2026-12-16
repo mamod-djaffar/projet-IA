@@ -28,7 +28,7 @@ Le formulaire affiche ce texte quand `NOVA_PRIVACY_NOTICE_MODE=challenge` est d�
 | Journaux | 30 jours au plus après chaque entrée pour les diagnostics. Pour l’essai, proposer aussi 30 jours pour les traces de sécurité, sauf incident documenté exigeant leur préservation. | Diagnostics : 30 jours. Traces de sécurité : 6 mois proposés, à justifier. Fixer la durée d’identification des anciens collaborateurs, puis régler la dissociation ou l’anonymisation lorsque l’identité n’est plus nécessaire. |
 | Sauvegardes et suivi des emails | 30 jours pour les sauvegardes. Demander l’effacement ciblé des métadonnées TEM de recette à la clôture et confirmer le délai réel. | Appliquer les 30 jours aux sauvegardes et réappliquer les suppressions après restauration. Documenter la conservation chez le prestataire et le traitement des exceptions. |
 
-Les délais de recette sont des propositions de nettoyage ciblé. Leur application est soumise à une validation du périmètre et des procédures. La politique de TEM indique que certaines métadonnées restent conservées tant que le domaine est actif. Les délais affichés doivent tenir compte des garanties réellement obtenues. [Guide CNIL sur les durées](https://www.cnil.fr/sites/cnil/files/atoms/files/guide_durees_de_conservation.pdf) · [Conservation chez TEM](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)
+Mamod valide les délais de nettoyage ciblé pour le challenge. Le périmètre et les procédures restent à identifier avant leur application. Les durées d’usage réel sont des propositions à faire approuver. La politique de TEM indique que certaines métadonnées restent conservées tant que le domaine est actif. Les délais affichés doivent tenir compte des garanties réellement obtenues. [Guide CNIL sur les durées](https://www.cnil.fr/sites/cnil/files/atoms/files/guide_durees_de_conservation.pdf) · [Conservation chez TEM](https://www.scaleway.com/en/docs/transactional-email/reference-content/data-privacy/)
 
 ## Texte court prévu dans le formulaire
 
@@ -51,9 +51,9 @@ Pour exercer vos droits sur vos données, contactez [contact dédié]. La rubriq
 
 ## Points à finaliser avant la publication
 
-La notice pédagogique et son contact joignable sont validés. Pour la clôture 4.8 avec les exigences d’usage réel, les trois décisions ci-dessous restent à consigner. Elles ne changent pas le texte pédagogique et n’autorisent aucune suppression.
+La notice pédagogique et son contact joignable sont validés. Le 15 décembre 2026, Mamod a reporté la désignation du responsable et des contacts au choix de l’exploitant. Il a retenu le cadre de conservation comme base à faire approuver et la procédure d’exercice des droits proposée, y compris la confirmation de l’effacement ciblé auprès de Scaleway TEM. Le tableau précise les preuves à réunir avant usage réel.
 
-| Décision à consigner | Recommandation | Preuve attendue |
+| Décision | Cadre retenu | Preuve attendue |
 |---|---|---|
 | Responsable, contact et finalités | Pour un usage réel, nommer l’entité juridique et désigner un titulaire et un suppléant pour les droits. Faire justifier la base juridique de chaque finalité par le responsable. Garder l’adresse de support déjà validée pour le challenge. | Notice courte et détaillée approuvée avec identité, contact fonctionnel, finalités, base juridique, destinataires, droits et recours CNIL. |
 | Durées, exceptions et limites du jeu pédagogique | Reprendre les durées provisoires à justifier : demandes traitées 12 mois depuis le dernier passage à Traitée, diagnostics et sauvegardes 30 jours et sécurité 6 mois. Pour les demandes ouvertes, conserver la revue à 90 jours avec décision humaine. Fixer séparément une durée maximale pour les dossiers ouverts et pour l’identification des anciens comptes. Pour le jeu pédagogique, recommander 30 jours après la fin de la recette, avec périmètre écrit avant nettoyage. | Tableau approuvé avec déclencheur du délai, action à échéance, personne responsable et traitement des exceptions. Aucun nettoyage automatique déclenché par la revue des 90 jours. |

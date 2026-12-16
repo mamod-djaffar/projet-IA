@@ -1,3 +1,4 @@
+import { emailLink } from "@/lib/deposit/fields";
 import type { PrivacyNotice } from "@/lib/deposit/privacy-notice";
 
 export default function DepositPrivacyNotice({ notice, supportEmail }: {
@@ -5,7 +6,7 @@ export default function DepositPrivacyNotice({ notice, supportEmail }: {
   supportEmail: string;
 }) {
   if (notice === "challenge") {
-    const contact = <a href={`mailto:${encodeURIComponent(supportEmail).replace(/%40/g, "@")}`}>contact de support affiché</a>;
+    const contact = <a href={emailLink(supportEmail)}>contact de support affiché</a>;
     return (
       <section className="privacy privacy-notice" aria-labelledby="privacy-title">
         <h2 id="privacy-title">Démo Nova Services · Vos données</h2>
@@ -24,7 +25,7 @@ export default function DepositPrivacyNotice({ notice, supportEmail }: {
     <details className="privacy">
       <summary>Vos données personnelles</summary>
       <p>Les informations saisies servent à enregistrer et traiter votre demande et à vous communiquer sa référence.</p>
-      <p>Pour toute question sur vos données, contactez Nova Services à <a href={`mailto:${supportEmail}`}>{supportEmail}</a>.</p>
+      <p>Pour toute question sur vos données, contactez Nova Services à <a href={emailLink(supportEmail)}>{supportEmail}</a>.</p>
     </details>
   );
 
@@ -32,7 +33,7 @@ export default function DepositPrivacyNotice({ notice, supportEmail }: {
     <section className="privacy privacy-notice" aria-labelledby="privacy-title">
       <h2 id="privacy-title">Vos données personnelles</h2>
       <p>{notice.controller} utilise les informations de ce formulaire pour enregistrer et traiter votre demande et vous communiquer sa référence.</p>
-      <p>Pour exercer vos droits sur vos données, écrivez à <a href={`mailto:${encodeURIComponent(notice.rightsEmail).replace(/%40/g, "@")}`}>{notice.rightsEmail}</a>.</p>
+      <p>Pour exercer vos droits sur vos données, écrivez à <a href={emailLink(notice.rightsEmail)}>{notice.rightsEmail}</a>.</p>
       <details>
         <summary>En savoir plus sur vos données</summary>
         <dl>

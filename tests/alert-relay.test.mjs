@@ -11,7 +11,7 @@ import { attendreApplication } from "./recette/attendre-next.mjs";
 const config = {
   NOVA_MONITOR_ORIGIN: "https://nova.example.test",
   NOVA_MONITOR_SECRET: "secret-fictif-de-la-sonde".repeat(2),
-  NOVA_MONITOR_HEARTBEAT_URL: "https://hc-ping.com/a6d7735a-8e04-4db4-b0af-2d12ace41e13",
+  NOVA_MONITOR_HEARTBEAT_URL: "https://hc-ping.com/00000000-0000-0000-0000-000000000000",
 };
 
 test("Le démarrage tolère une réponse dont les en-têtes arrivent avant le corps", async () => {
@@ -132,7 +132,26 @@ test("Le journal distingue une sonde indisponible d’un relais qui ignore le si
       : new Response("not found");
     await assert.rejects(exercerRelaisGuide({ env: config, http, trace: (phase) => phases.push(phase) }),
       sondeDisponible ? /signal ok.*accepté/ : /sonde.*état attendu/);
-    assert.deepEqual(phases, sondeDisponible ? ["initial.sonde", "initial.relais"] : ["initial.sonde"]);
+    assert.deepEqual(phases, sondeDisponible
+      ? ["initial.sonde", "initial.relais", "initial.relais.controle_introuvable"] : ["initial.sonde"]);
+  }
+});
+
+test("Le motif du refus est exploitable sans trace du secret ni seconde tentative", async () => {
+  for (const [répondre, motif] of [
+    [() => new Response("rate limited"), "limite_de_signaux"],
+    [() => new Response(config.NOVA_MONITOR_HEARTBEAT_URL, { status: 503 }), "http_503"],
+    [() => { throw new Error(config.NOVA_MONITOR_HEARTBEAT_URL); }, "connexion_interrompue"],
+  ]) {
+    const phases = [];
+    let signaux = 0;
+    await assert.rejects(exercerRelaisGuide({ env: config, trace: (phase) => phases.push(phase), http: async (url) => {
+      if (url.hostname === "nova.example.test") return Response.json({ file: "ok", sauvegarde: { état: "ok" } });
+      signaux++;
+      return répondre();
+    } }), (error) => error.message.includes(motif) && !error.message.includes(config.NOVA_MONITOR_HEARTBEAT_URL));
+    assert.equal(phases.at(-1), `initial.relais.${motif}`);
+    assert.equal(signaux, 1);
   }
 });
 
