@@ -24,6 +24,7 @@ export async function initialiser(db) {
       id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz,
       encrypted_password text, raw_user_meta_data jsonb
     );
+    CREATE TABLE auth.identities (id uuid PRIMARY KEY);
     CREATE TABLE auth.sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL, created_at timestamptz NOT NULL);
   `);
   await db.exec(await readFile(new URL("../../db/001-depot-public.sql", import.meta.url), "utf8"));

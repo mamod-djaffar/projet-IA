@@ -11,12 +11,13 @@ import { createInterface } from "node:readline/promises";
 import { setTimeout as pause } from "node:timers/promises";
 import { stringToBase64URL } from "@supabase/ssr";
 import { chromium } from "playwright-core";
-import { mesurerEtSignaler, verifierConfigurationAlerte } from "../../scripts/exploitation/etat-sonde.mjs";
+import { verifierConfigurationAlerte } from "../../scripts/exploitation/etat-sonde.mjs";
 import { avecBaseJetable, avecConnexionJetable, avecTlsJetable } from "./base-jetable.mjs";
 import { attendreApplication } from "./attendre-next.mjs";
 import { exercerRelaisGuide } from "./46-relais-guide.mjs";
 import { avecRestaurationNative } from "./47-postgres-natif.mjs";
 import { passages as samples, chronométrer as time, mesurer as measure, résumerMesures as summarize } from "./45-mesures.mjs";
+import { fillDeposit } from "./formulaire-depot.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const previous = "support@example.test";
@@ -64,14 +65,6 @@ const users = loadTest ? Array.from({ length: people }, (_, i) => ({
   { id: randomUUID(), email: "inactif@example.test", role: "collaborator", state: "disabled" },
 ];
 if (pilotTraining) users.push({ id: randomUUID(), email: "agent-2@example.test", role: "collaborator", state: "active" });
-
-async function fillDeposit(page, subject, description, { name = "Visiteur fictif", email = "visiteur@example.test", phone = "0100000000" } = {}) {
-  for (const [label, value] of [
-    ["Nom", name], ["Adresse email", email], ["Téléphone", phone],
-    ["Objet", subject], ["Description", description],
-  ]) await page.getByLabel(label, { exact: true }).fill(value);
-  await page.getByLabel("Catégorie", { exact: true }).selectOption("informations");
-}
 
 async function signIn(page, origin, user) {
   await page.goto(origin + "/connexion");
@@ -317,35 +310,36 @@ async function exerciseConfirmationFailure(origin, receiptPath, db) {
       return;
     } finally { terminal.close(); }
   }
-  await recordFixtureConfirmationFailure(db);
-
   const heartbeat = "https://hc-ping.com/00000000-0000-0000-0000-000000000000";
-  let signals = 0;
-  const testResult = await mesurerEtSignaler({
-    NOVA_MONITOR_ORIGIN: origin, NOVA_MONITOR_SECRET: monitorSecret, NOVA_MONITOR_HEARTBEAT_URL: heartbeat,
-  }, async (url, request) => {
-    if (url.origin === origin) {
-      const response = await fetch(url, request);
-      assert.equal(response.status, 503);
-      assert.deepEqual(await response.clone().json(), { file: "echec", sauvegarde: { état: "ok", point: pointAt } });
-      return response;
-    }
-    assert.equal(url.href, heartbeat + "/fail");
-    assert.equal(request.method, "POST");
-    assert.equal(request.headers, undefined);
-    assert.equal(request.body, undefined);
-    signals++;
-    return new Response("OK", { status: 200 });
+  const signals = [];
+  const confirmations = [];
+  const result = await exercerRelaisGuide({
+    env: { NOVA_MONITOR_ORIGIN: origin, NOVA_MONITOR_SECRET: monitorSecret, NOVA_MONITOR_HEARTBEAT_URL: heartbeat },
+    provoquer: () => recordFixtureConfirmationFailure(db),
+    retablir: (reference) => endFixtureAlert(db, reference),
+    confirmer: async (phase) => {
+      confirmations.push(phase);
+      return [];
+    },
+    http: async (url, request) => {
+      if (url.origin === origin) return fetch(url, request);
+      assert.ok([heartbeat, heartbeat + "/fail"].includes(url.href));
+      assert.equal(request.method, "POST");
+      assert.equal(request.headers, undefined);
+      assert.equal(request.body, undefined);
+      signals.push(url.href);
+      return new Response("OK", { status: 200 });
+    },
   });
-  assert.equal(signals, 1);
-  assert.deepEqual(testResult, { healthy: false, journal: {
-    événement: "sonde.alerte", file: "echec", sauvegarde: "ok", signal: "transmis",
-  } });
+  assert.deepEqual(signals, [heartbeat, heartbeat + "/fail", heartbeat]);
+  assert.deepEqual(confirmations, ["alerte", "rétablissement"]);
+  assert.deepEqual(result.alerte, []);
+  assert.deepEqual(result.rétablissement, []);
   const { rows: [proof] } = await db.query(
     "SELECT count(*)::int AS tentatives, count(provider_id)::int AS envois FROM nova.confirmation_attempts",
   );
   assert.deepEqual(proof, { tentatives: 1, envois: 0 });
-  console.log("2.2 et 4.6 : échec définitif sur base fictive, 503 agrégé et signal vide transmis au relais simulé.");
+  console.log("2.2 et 4.6 : état sain, échec définitif et rétablissement vérifiés. Relais simulé, aucun email.");
 }
 
 const reference = "NS-" + "1".padStart(32, "0");

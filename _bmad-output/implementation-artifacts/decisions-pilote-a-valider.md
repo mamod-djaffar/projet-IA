@@ -24,7 +24,7 @@ Le 15 décembre 2026, Mamod a reporté la désignation du responsable et des con
 | Sujet | Accord de Mamod | Suite à confirmer |
 |---|---|---|
 | Stockage | Réutiliser un profil d’inspection existant si ses droits se limitent aux quatre contrôles du bucket. Conserver les droits limités du writer et du reader. | En l’absence de profil conforme, demander à Scaleway les autorisations minimales documentées et l’explication des refus. |
-| Cible de recette | VPS-1 OVHcloud en France, au mois sans engagement, pour Next.js. Supabase reste en place pour PostgreSQL et Auth. | Confirmer le tarif et les conditions au panier, puis la capacité sur la cible. Obtenir une autorisation distincte pour l’achat et pour le déploiement. [Préparation](tests/4-preparation-vps-1.md) |
+| Cible de recette | OuiHeberg VPS Linux 04G à Marseille, à 7 € TTC par mois sans engagement, pour Next.js et les tâches Nova. Supabase reste en place pour PostgreSQL et Auth. | Vérifier les caractéristiques livrées et la capacité sur la cible. Obtenir une autorisation distincte pour la publication. [Préparation](tests/4-ouiheberg-configuration.md) |
 | Challenge et données | Mamod représente la direction du projet fictif. Il valide la notice pédagogique, les durées des données fictives et la répartition des responsabilités. Les durées d’usage réel restent des propositions. | Nommer les responsables et suppléants, joindre les preuves et présenter le dossier d’ouverture pour accord séparé. |
 
 ## Réalignement de la remise validé par Mamod

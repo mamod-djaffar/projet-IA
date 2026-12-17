@@ -12,6 +12,7 @@ const verifier = fileURLToPath(new URL("../../scripts/exploitation/verifier-arch
 const ageDirectory = process.env.NOVA_RECETTE_AGE_BIN;
 const mocks = {
   flock: '[[ "$NOVA_FAKE_SCENARIO" != verrou ]]',
+  psql: 'if [[ "$NOVA_FAKE_SCENARIO" == couverture ]]; then printf "auth|3|1|0|0\\nnova|12|0|0|0\\n"; else printf "auth|3|0|0|0\\nnova|12|0|0|0\\n"; fi',
   pg_dump: '[[ "$NOVA_FAKE_SCENARIO" != export ]] || exit 1\nprintf "base fictive"',
   pg_dumpall: 'printf "roles fictifs"',
   pg_restore: '[[ "$*" == --list ]] && [[ "$(cat)" == "base fictive" ]]',
@@ -129,6 +130,11 @@ test(ageDirectory ? "La sauvegarde chiffre réellement les deux exports et exige
       assert.match(wrongMembers.stderr, /inventaire/);
       return;
     }
+    const incompleteCoverage = run("couverture");
+    assert.notEqual(incompleteCoverage.status, 0);
+    assert.match(incompleteCoverage.stderr, /"phase":"precontrole"/);
+    assert.equal(await readFile(receiptPath, "utf8"), priorReceipt);
+    assert.ok(Date.parse(JSON.parse(await readFile(`${receiptPath}.failure`, "utf8")).failedAt) >= Date.parse(evidence.verifiedAt));
     for (const scenario of ["export", "stockage", "protection", "version"]) {
       const failed = run(scenario);
       assert.ok(Number.isInteger(failed.status) && failed.status !== 0, failed.error?.message ?? failed.stderr);

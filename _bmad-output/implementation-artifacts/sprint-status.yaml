@@ -46,11 +46,11 @@ development_status:
   1-8-garder-ma-saisie-si-quelqu-un-a-déjà-modifié-la-demande: done
   epic-1-retrospective: optional
 
-  epic-2: in-progress
+  epic-2: done
   # C1, C3 et C4 en recette locale. C2 sur Yahoo et contrôle du contenu le 10 décembre 2026.
   2-1-connaître-l-état-de-mon-email-de-confirmation: done
-  # Migration contrôlée. Rétablissement et refus vérifiés avec relais simulé. Sonde Nova relue sans signal, relais absent en local. Réceptions réelles à confirmer.
-  2-2-suivre-les-tentatives-automatiques: in-progress
+  # C1–C4 validés. Recette guidée le 16 décembre : vraie sonde 200 → 503 → 200, relais réel, quatre notifications confirmées et code 0.
+  2-2-suivre-les-tentatives-automatiques: done
   # C1–C4 validés. Annulation, double relance bloquée, traçabilité et réception Yahoo confirmées. Un envoi TEM, compteur Nova inchangé.
   2-3-relancer-la-confirmation-à-l-adresse-initiale: done
   epic-2-retrospective: optional
@@ -67,21 +67,21 @@ development_status:
   epic-3-retrospective: optional
 
   epic-4: in-progress
-  # Cible VPS-1 validée et configuration locale préparée. Tarif final, publication et retour hébergés à vérifier après les accords distincts.
+  # Cible OuiHeberg, compilation et modèles Compose/Nginx vérifiés le 17 décembre. Supabase fictif et IPv4 retenus. Configuration web privée prête, envois coupés. Publication et retour hébergés attendus.
   4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: in-progress
-  # Quatre rôles Supabase conformes depuis le PC. La QA vérifie le refus d’une configuration TLS ambiguë. Certificat, rôles et isolement de la cible à vérifier.
+  # Quatre rôles Supabase conformes depuis le PC. Accès SSH par clé et pare-feu vérifiés sur le VPS. Ports web fermés. Certificat et connexions Supabase depuis l’application cible restent à vérifier.
   4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
   # C1–C3 couverts par les preuves Edge et SQL existantes. Proxy de la cible à vérifier au titre de P-1 avant ouverture réelle.
   4-3-tester-les-limites-de-dépôt-et-de-connexion: done
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  # Dix confirmations Yahoo acquises. Petit échantillon de lectures par défaut. Mesure des quatre parcours et contrôle email ciblé à vérifier sur la version déployée.
+  # Dix confirmations Yahoo acquises. Banc de lectures et banc de dépôt unique prêts. Résultats des quatre parcours et contrôle email ciblé attendus sur la version déployée.
   4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
-  # Recette pédagogique acquise. Une seule chaîne d’alerte indépendante de TEM à vérifier sur la cible.
+  # Quatre notifications réelles confirmées le 16 décembre pour la sonde Nova en recette isolée. Contrôle de production distinct prévu. Chaîne, journal et compte rendu de la cible attendus.
   4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
-  # Restauration native et Edge vérifiées localement. Reçu harmonisé et précontrôle d’export testé sur banc isolé. Profil dédié Supabase non configuré sur WSL. Lectures Scaleway, stockage externe et restauration du point réel à vérifier.
+  # Restauration native et Edge vérifiées. Récupération contrôlée d’un reçu préparée localement. Le rôle postgres ne peut pas déléguer USAGE sur Auth. Qualification de l’export, lectures Scaleway et restauration externe attendues.
   4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
-  # Notice détaillée et contact vérifiés localement par Mamod le 16 décembre. Version en ligne à vérifier. Identité, durées et effacement ciblé TEM relèvent de l’usage réel.
+  # Notice détaillée et contact vérifiés par Mamod. Le contrôle Edge groupé vérifie aussi l’invitation aux données fictives et l’avertissement de saisie. Version en ligne à vérifier. Identité, durées et effacement ciblé TEM relèvent de l’usage réel.
   4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
   # Dossier de remise du challenge sur données fictives. URL, version, preuves cible et décision attendues.
   4-9-décider-si-le-challenge-peut-être-livré: in-progress

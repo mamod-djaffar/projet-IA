@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { mesurerEtSignaler } from "../scripts/exploitation/etat-sonde.mjs";
 import { exercerRelaisGuide } from "./recette/46-relais-guide.mjs";
 import { attendreApplication } from "./recette/attendre-next.mjs";
@@ -48,6 +49,35 @@ test("Le contrôle de configuration affiche seulement les résultats et accepte 
   assert.equal(invalid.status, 1);
   assert.deepEqual(JSON.parse(invalid.stdout), { sonde: true, relais: false });
   assert.equal(invalid.stderr, "");
+});
+
+test("La sonde périodique rapporte la version et une corrélation sans exposer de secret", async () => {
+  const command = fileURLToPath(new URL("../scripts/exploitation/sonder.mjs", import.meta.url));
+  const server = createServer((request, response) => {
+    if (request.headers.authorization !== `Bearer ${config.NOVA_MONITOR_SECRET}`) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ file: "ok", sauvegarde: { état: "ok" } }));
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const { stdout } = await promisify(execFile)(process.execPath, [command], {
+      timeout: 5000,
+      env: {
+        ...process.env, ...config, NOVA_MONITOR_ORIGIN: `http://127.0.0.1:${server.address().port}`,
+        NOVA_MONITOR_HEARTBEAT_URL: "", NOVA_LOG_ENVIRONMENT: "challenge", NOVA_RELEASE_VERSION: "version-fictive",
+      },
+    });
+    const entry = JSON.parse(stdout);
+    assert.equal(entry.environment, "challenge");
+    assert.equal(entry.version, "version-fictive");
+    assert.match(entry.correlation, /^[0-9a-f-]{36}$/);
+    assert.ok(Number.isFinite(Date.parse(entry.date)));
+    assert.equal(entry.événement, "sonde.ok");
+    assert.ok(!stdout.includes(config.NOVA_MONITOR_SECRET));
+  } finally { await new Promise((done) => server.close(done)); }
 });
 
 test("Échec, échec répété et retour à la normale émettent uniquement le signal attendu", async () => {

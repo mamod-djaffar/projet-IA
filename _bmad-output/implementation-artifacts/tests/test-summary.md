@@ -2,7 +2,7 @@
 
 Périmètre du 16 décembre 2026 : les 27 stories du challenge sur données fictives, FR-1 à FR-11 et NFR-1 à NFR-7. Les exercices du pilote réel restent disponibles pour une phase facultative. [Critères](../../planning-artifacts/epics.md) · [Détail des 27 stories](../suivi-27-stories.md)
 
-**État BMAD : 18 terminées, 9 en cours.** Les stories ouvertes sont 2.2, 4.1, 4.2, 4.5, 4.6, 4.7, 4.8, 4.9 et 5.2. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
+**État BMAD : 19 terminées, 8 en cours.** Les stories ouvertes sont 4.1, 4.2, 4.5, 4.6, 4.7, 4.8, 4.9 et 5.2. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
 
 ## Plan de test et preuves
 
@@ -11,7 +11,7 @@ Périmètre du 16 décembre 2026 : les 27 stories du challenge sur données fi
 | 1.1–1.2 · FR-1 à FR-3 | Formulaire, champs invalides, dépôt atomique, référence et reprise. Preuves manuelles et vérification en base acquises. Tests des réponses HTTP hors contrat. | Un dépôt fictif sur la version publiée sert de preuve commune. |
 | 1.3–1.6 · FR-4 à FR-7 | Preuves connectées de connexion, expiration, retrait d’accès, pagination, recherche, filtres et détail. Banc isolé pour rôles, recherche et lecture. | Connexion et recherche de la référence de remise sur la cible. |
 | 1.7–1.8 · FR-8 et FR-9 | Recette connectée des transitions, de l’historique, du conflit et de la conservation du brouillon. Tests du traitement et exercice fictif de suivi. | Vérifier le traitement sur le dossier fictif de démonstration. |
-| 2.1–2.3 · FR-3 | Réceptions, rapprochements TEM et relance unique acquis. Tests simulés sur état incertain et reprise. | Alerte de l’échec définitif et retour normal pour 2.2, en commun avec 4.6. Contrôle email ciblé de la version publiée. |
+| 2.1–2.3 · FR-3 | Réceptions, rapprochements TEM et relance unique acquis. Alerte et rétablissement de 2.2 validés en recette réelle le 16 décembre. | Contrôle email ciblé de la version publiée et alerte périodique de la cible au titre de 4.6. |
 | 3.1–3.5 · FR-10 et FR-11 | Invitations, activation, renvoi explicite et récupération vérifiés en recette réelle. Contrôles de rôle, catégories et support par tests SQL ou navigateur et preuves consignées dans le suivi. | Confirmer sur la cible les permissions et le contact avec les comptes fictifs existants. |
 | 4.1–4.2 · NFR-1 et NFR-3 | Prévol et retour de version local acquis. Paquet Next.js autonome vérifié. Contrôles des rôles et de la configuration de la boucle locale disponibles. | Image Docker sur le VPS, HTTPS, isolation effective, droits Supabase et retour à une version compatible sur la même base. |
 | 4.3–4.5 · NFR-1 et NFR-2 | Quotas et parcours clavier, mobile et zoom validés. Petit banc navigateur et preuve Yahoo 10/10 acquis. | Petit échantillon de dépôt, liste, recherche et détail sur le VPS avec délais et erreurs relevés. Un seul email ciblé sur la version publiée. |
@@ -63,7 +63,7 @@ Ce rejeu ciblé donne **2 réussites et aucun scénario ignoré**. Le résultat 
 ## Export et surveillance
 
 - **Supabase.** Une lecture de métadonnée a confirmé PostgreSQL 17.11, compatible avec le client d’export 18 installé dans WSL. Le précontrôle SQL indique les tables requises manquantes, les lectures refusées et celles soumises au filtrage des lignes. Le test PostgreSQL embarqué couvre ces trois cas. Les fichiers de service privés de sauvegarde sont absents sur WSL. Le contrôle n’a donc pas été exécuté avec un compte dédié sur Supabase. Après configuration du profil dédié, vérifier l’export sous TLS vérifié, inspecter l’inventaire sans afficher de données, puis restaurer en espace isolé. Le précontrôle ne couvre pas à lui seul les rôles gérés, les secrets de reprise ni les paramètres Auth. [Procédure d’export et de restauration Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
-- **Healthchecks.** Le contrôle sans signal confirme que la sonde Nova locale répond et indique une file **incertaine** et une sauvegarde **indisponible**. Aucun relais privé n’est configuré dans l’environnement local. Le contrôle Healthchecks réel n’a reçu aucun signal dans ce lot. La preuve pédagogique de réception est conservée.
+- **Healthchecks.** Recette réelle du 16 décembre sur base fictive et route Nova, code 0 et quatre notifications vérifiées. La preuve de surveillance périodique et de journalisation sur la version hébergée reste attendue. [Relevé de recette](4-6-4-7-sonde-et-sauvegarde.md#recette-réelle-healthchecks-du-16-décembre-2026)
 - **Stockage.** Les quatre refus de lecture Scaleway restent ouverts auprès du support. Aucun objet ni droit distant n’a été modifié.
 
 ## Séance manuelle regroupée

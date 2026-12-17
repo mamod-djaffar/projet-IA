@@ -5,6 +5,7 @@ import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import { initialiser } from "./base-jetable.mjs";
@@ -31,7 +32,7 @@ export async function avecRestaurationNative(bin, exercice, { stockageScaleway =
   async function lancer(outil, paramètres, connexion = {}) {
     try {
       const outilsServeur = outil === "initdb" || outil === "pg_ctl";
-      await exécuter(join(outilsServeur ? bin : clients, outil + suffixe), paramètres, {
+      return await exécuter(join(outilsServeur ? bin : clients, outil + suffixe), paramètres, {
         env: { ...env, ...connexion }, windowsHide: true, timeout: 35_000,
       });
     } catch (error) {
@@ -88,6 +89,12 @@ export async function avecRestaurationNative(bin, exercice, { stockageScaleway =
         if (stockage) {
           preuve = await stockage.déposer(connexion);
           return preuve;
+        }
+        const precontrole = fileURLToPath(new URL("../../scripts/exploitation/precontrole-export-supabase.sql", import.meta.url));
+        const { stdout } = await lancer("psql", ["--no-password", "--no-psqlrc", "--quiet",
+          "--tuples-only", "--no-align", "--file", precontrole], connexion);
+        if (!/^auth\|[1-9]\d*\|0\|0\|0\r?\nnova\|[1-9]\d*\|0\|0\|0$/.test(stdout.trim())) {
+          throw new Error("Le précontrôle PostgreSQL natif de l’export n’a pas confirmé le périmètre attendu.");
         }
         await lancer("pg_dump", ["--no-password", "--format=custom", "--file", archive], connexion);
         await lancer("pg_dumpall", ["--no-password", "--roles-only", "--no-role-passwords", "--file", rôles], connexion);

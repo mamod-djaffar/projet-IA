@@ -118,6 +118,19 @@ Le 15 décembre 2026, le relais a distingué en tests les réponses Healthchecks
 
 Une fois l’application de recette connectée à Supabase saine, reprendre la tâche Windows documentée avec l’origine et le secret **de cette application**, à la place des valeurs fictives, et l’URL Hobbyist. Tester une première exécution manuelle, puis vérifier que le Planificateur la relance toutes les cinq minutes. Le choix du montage permanent reste distinct. [Configuration Windows et confidentialité](4-6-4-8-recette-avant-ouverture.md)
 
+#### Recette réelle Healthchecks du 16 décembre 2026
+
+La vraie route HTTP Nova a été exercée sur une base fictive isolée avec emails métier coupés. Le contrôle `Nova Services - Recette technique (copy)` a reçu les signaux. Mamod a vérifié visuellement les notifications DOWN et UP dans Proton et Yahoo, puis a remis le contrôle en pause.
+
+| Événement | Heure de Paris | Preuve |
+|---|---|---|
+| État sain, échec définitif simulé, retour sain | 22 h 21 à 22 h 25 | HTTP **200 → 503 → 200**, vérifié pendant l’exercice. |
+| Passage à DOWN | **22:21:45** | Tableau de bord et deux notifications DOWN. Le journal ouvre la confirmation de réception à **21:21:45.741 UTC**. |
+| Passage à UP | **22:25:03** | Tableau de bord et deux notifications UP. Le journal ouvre la confirmation de rétablissement à **21:25:03.879 UTC**. |
+| Fin de recette | **22:31:11** | `recette.confirmee` à **21:31:11.172 UTC**, puis `lanceur.termine` avec code **0**. |
+
+L’incident simulé a duré **3 min 18 s**. Les deux alertes avaient été confirmées à l’ouverture du rétablissement, ce qui borne le délai de confirmation à moins de 15 minutes. Les heures de réception individuelles n’ont pas été relevées à la seconde. La preuve valide l’alerte et le rétablissement de 2.2 en recette. Pour 4.6, elle complète l’exercice du canal externe. L’activation de la chaîne périodique, le destinataire et le contact de secours, les journaux liés à la version et le compte rendu de panne et de reprise restent à vérifier sur la cible.
+
 ## Sauvegarde 4.7
 
 ### Solutions compatibles et ressources existantes
@@ -125,7 +138,8 @@ Une fois l’application de recette connectée à Supabase saine, reprendre la t
 | Solution | Couverture et décision |
 |---|---|
 | Scaleway Object Storage Standard Multi-AZ à Paris | Recommandation conforme à l’architecture. Réutilise le compte Scaleway, sous réserve d’un nouveau bucket et d’une identité dédiés. Versionnement, protection Compliance de 30 jours et cycle de vie doivent être contrôlés avant usage. Stockage public affiché à environ 0,01606 € HT/Go/mois, environ 0,16 € HT pour 10 Go de versions stockées, hors sorties éventuelles. La présence de TEM n’implique ni bucket ni quota Object Storage. [Object Lock Scaleway](https://www.scaleway.com/en/docs/object-storage/api-cli/object-lock/) · [Tarifs](https://www.scaleway.com/en/pricing/storage/) |
-| OVHcloud Object Storage en France | Alternative techniquement compatible avec le verrouillage Compliance. Elle demande une validation de changement de prestataire. Si OVHcloud héberge aussi l’application, cette alternative ne satisfait pas la séparation de fournisseurs prévue par l’architecture actuelle. [Object Lock OVHcloud](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-managing-object-lock) |
+| OVHcloud Object Storage en France | Alternative à qualifier. Le verrouillage Compliance est documenté. Le stockage doit rester externe au serveur et utiliser des identités séparées. Toute nouvelle cible de stockage demande une validation. [Object Lock OVHcloud](https://docs.ovhcloud.com/en/guides/storage-and-backup/object-storage/s3-managing-object-lock) |
+| Backblaze B2 en région européenne | Solution de repli soumise à accord. Les API documentent la rétention Compliance par défaut et par objet ainsi que la lecture d’une version. Avant de choisir B2, valider la confidentialité du bucket, les clés limitées en lecture et en écriture, les garanties AD-7 et la compatibilité des contrôles S3. Un dépôt fictif puis une restauration restent nécessaires. [API B2](https://www.backblaze.com/docs/cloud-storage-api-operations) · [Verrouillage B2](https://www.backblaze.com/docs/cloud-storage-enable-object-lock-with-the-s3-compatible-api) |
 | PC et Supabase Storage existants | Le PC reste utilisable pour la recette fictive des exports chiffrés et de la restauration. Le versionnement Supabase en alpha ne fournit pas la preuve du verrou Compliance S3 requis et ses opérations S3 par version sont limitées. Ces ressources ne démontrent pas la protection externe de trente jours. [Versionnement Supabase](https://supabase.com/docs/guides/storage/buckets/object-versioning) |
 
 ### Configuration Scaleway après accord sur les frais
@@ -149,9 +163,9 @@ try {
 ```
 
 4. Dans le bucket, ouvrir **Lifecycle rules → Create lifecycle rule**. Limiter la règle au préfixe `nova/`, régler l’expiration de la version courante à trente jours et celle d’une ancienne version à un jour après son passage en ancienne version. Une expiration peut créer un marqueur de suppression. Une version verrouillée reste présente pendant la protection et son retrait physique peut prendre plus de trente jours, le traitement étant quotidien. Faire confirmer cette marge par le futur exploitant avant données réelles si la règle fixe un plafond de conservation physique. [Règles de cycle de vie](https://www.scaleway.com/en/docs/object-storage/how-to/manage-lifecycle-rules) · [Délais d’expiration](https://www.scaleway.com/en/docs/object-storage/api-cli/lifecycle-rules-api/)
-5. Lancer le précontrôle ci-dessous, puis déposer une première archive fictive depuis le poste autorisé. Comparer dans la console sa version, sa taille et son échéance de verrouillage avec le reçu. Programmer les deux passages quotidiens sur le poste Linux prévu par l’architecture, puis télécharger une version précise pour la restauration isolée documentée ci-dessous.
+5. Lancer le précontrôle ci-dessous, puis déposer une première archive fictive depuis le poste autorisé. Comparer dans la console sa version, sa taille et son échéance de verrouillage avec le reçu. Programmer un passage quotidien sur le poste Linux prévu par l’architecture, puis télécharger une version précise pour la restauration isolée documentée ci-dessous. Un second passage pourra être décidé si la mesure le justifie.
 
-Le tarif Paris vérifié le 15 décembre 2026 est de 0,01606 € HT par Go et par mois en Standard Multi-AZ, soit environ 0,16 € HT par mois si toutes les versions occupent 10 Go au total. Il faut compter toutes les versions des quelque soixante archives mensuelles. Les requêtes et entrées sont incluses. Les sorties sont offertes jusqu’à 75 Go par mois, puis sont facturées 0,01 € HT par Go au-delà. Le projet TEM existant ne donne pas droit à un essai Object Storage. Vérifier l’éligibilité de l’organisation dans la console. L’essai, lorsqu’il est proposé, couvre jusqu’à 750 Go cumulés pendant 90 jours, aux conditions du fournisseur. Les volumes, l’éligibilité et la facture réelle sont à vérifier avant ouverture. [Tarifs Scaleway](https://www.scaleway.com/fr/tarifs/storage/) · [FAQ de l’essai](https://www.scaleway.com/en/docs/object-storage/faq/)
+Le tarif Paris vérifié le 15 décembre 2026 est de 0,01606 € HT par Go et par mois en Standard Multi-AZ, soit environ 0,16 € HT par mois si toutes les versions occupent 10 Go au total. Il faut compter toutes les versions des archives conservées, à raison d’environ trente dépôts par mois avec un passage quotidien. Les requêtes et entrées sont incluses. Les sorties sont offertes jusqu’à 75 Go par mois, puis sont facturées 0,01 € HT par Go au-delà. Le projet TEM existant ne donne pas droit à un essai Object Storage. Vérifier l’éligibilité de l’organisation dans la console. L’essai, lorsqu’il est proposé, couvre jusqu’à 750 Go cumulés pendant 90 jours, aux conditions du fournisseur. Les volumes, l’éligibilité et la facture réelle sont à vérifier avant ouverture. [Tarifs Scaleway](https://www.scaleway.com/fr/tarifs/storage/) · [FAQ de l’essai](https://www.scaleway.com/en/docs/object-storage/faq/)
 
 Après accord sur un bucket Scaleway et mise à disposition d’un profil AWS dédié en lecture, lancer le précontrôle depuis PowerShell, à la racine du dépôt. Le script effectue quatre lectures à Paris. Il contrôle le versionnement, le verrou Compliance de trente jours, l’absence d’octroi par groupe dans les droits du bucket et la visibilité déclarée par la politique. Il affiche seulement les résultats des contrôles. Contrôler aussi dans la console les identités autorisées, les droits sur les objets, le cycle de vie et le lieu de traitement. La première archive réelle permettra de vérifier la version et la date de rétention sur l’objet lui-même.
 
@@ -162,9 +176,13 @@ node scripts/exploitation/verifier-stockage.mjs
 $LASTEXITCODE
 ```
 
-Attendu : `conforme: true` et code `0`. Une politique explicitement absente est admise si les droits du bucket sont conformes. Un manque de permission donne `non_vérifié` et le code `1`. Les tests ont utilisé des réponses simulées. Aucun bucket n’a été créé ni interrogé. Ce contrôle ne prouve ni le dépôt de deux points par jour, ni l’intégrité d’une archive réelle, ni le délai de restauration. [API S3 supportée](https://www.scaleway.com/en/docs/object-storage/api-clients/s3-api-support/)
+Attendu : `conforme: true` et code `0`. Une politique explicitement absente est admise si les droits du bucket sont conformes. Un manque de permission donne `non_vérifié` et le code `1`. Les tests unitaires ont utilisé des réponses simulées. Le dépôt quotidien, l’intégrité d’une archive réelle et le délai de restauration ont leurs propres preuves. [API S3 supportée](https://www.scaleway.com/en/docs/object-storage/api-clients/s3-api-support/)
 
 Sur WSL le 16 décembre, le profil reader a effectivement renvoyé quatre `AccessDenied` alors que les profils reader et writer peuvent lister le bucket. Le précontrôle affiche désormais les motifs par opération sans reprendre l’erreur brute. Il accepte un profil d’inspection existant si le responsable a autorisé son utilisation. Ce profil effectue les quatre lectures de configuration. Le compte writer dépose et vérifie l’archive, et le reader la télécharge. Le banc vérifie que les deux profils opérationnels peuvent lister le préfixe avant l’écriture. Toute vérification de configuration manquante bloque le dépôt.
+
+**Précision à joindre au ticket Scaleway.** Le catalogue confirme la prise en charge de `GetBucketPolicyStatus`, mais la table d’équivalence IAM ne précise pas son permission set de lecture. `ObjectStorageBucketsRead` couvre `GetBucketAcl` et `GetBucketVersioning`. La lecture `GetObjectLockConfiguration` apparaît sous `ObjectStorageReadOnly`. Demander à Scaleway le permission set exact pour le statut de politique et le moyen de le limiter à l’inspection de ce bucket. La console ou la commande `GetBucketPolicy` peuvent aider le support à diagnostiquer la politique. Le précontrôle continue à exiger un état vérifié. Réutiliser les deux profils opérationnels existants avec leurs droits actuels. [Opérations S3 prises en charge](https://www.scaleway.com/en/docs/object-storage/api-cli/using-api-call-list/) · [Équivalence IAM](https://www.scaleway.com/en/docs/object-storage/access-control/s3-iam-permissions-equivalence/)
+
+**Précision à joindre au ticket Supabase.** Le guide officiel de migration Auth confirme la reprise des comptes et des empreintes des mots de passe, avec invalidation habituelle des anciens jetons si la clé de signature change. Il ne fournit pas de procédure universelle pour Auth seul. Un clonage physique dans un nouveau projet peut emporter des tâches ou extensions qui contactent des services externes. Garder la préférence pour une restauration logique isolée avec envois coupés et contrôle des accès après restauration. Demander la procédure d’export Auth prise en charge pour une identité dédiée, sans élargir le rôle PostgreSQL. [Migration Auth](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects) · [Restauration dans un nouveau projet](https://supabase.com/docs/guides/platform/clone-project)
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -281,20 +299,22 @@ Vérifier `sauvegarde.ok`, le passage quotidien et le signalement d’un échec.
 4. Réappliquer depuis le registre indépendant les suppressions, désactivations et diminutions de droits postérieures au point choisi. Rapprocher les envois restaurés avec leur résultat chez le prestataire. Garder les accès fermés si les traces sont incomplètes ou si un contrôle échoue. Une confirmation incertaine reste en attente.
 5. Consigner le dernier point cohérent récupéré et l’heure de retour vérifié. Comparer aux objectifs de 24 h de perte maximale et d’un jour ouvré après prise en charge. Communiquer le résultat au référent et conserver les preuves dans l’espace privé.
 
-Après avoir préparé les valeurs du reçu, récupérer la version attendue et exécuter le contrôle préalable avant toute écriture. Utiliser un nouveau dossier isolé et un compte de lecture du stockage distinct du compte applicatif.
+Depuis WSL, préparer le reçu privé du point choisi et un dossier de restauration neuf sur le système de fichiers Linux. Le profil de lecture est distinct du compte qui dépose. Le script lit dans le reçu la référence de l’objet, sa version et son empreinte. Il enregistre l’archive chiffrée seulement après validation et conserve tout fichier déjà présent à la destination.
 
 ```bash
-aws --endpoint-url https://s3.fr-par.scw.cloud s3api get-object \
-  --bucket "$ARCHIVE_BUCKET" --key "$OBJECT_KEY" --version-id "$OBJECT_VERSION" archives.tar &&
-bash scripts/exploitation/verifier-archive.bash archives.tar "$ARCHIVE_SHA256" "$CLE_PRIVEE_RESTAURATION"
+umask 077
+dossier_reprise_nova="$(mktemp -d "$HOME/nova-reprise.XXXXXXXX")"
+node scripts/exploitation/recuperer-archive.mjs "$RECU_PRIVE_NOVA" "$ARCHIVE_BUCKET" \
+  nova-backup-reader "$dossier_reprise_nova/archives.tar" "$CLE_PRIVEE_RESTAURATION"
 ```
 
-Le contrôle compare l’empreinte au reçu, exige exactement les deux membres attendus et vérifie leur déchiffrement complet. Il demande à `pg_restore` de lire la liste de l’export en flux. Il ne se connecte à aucune base et ne crée aucun fichier déchiffré. Une erreur laisse la restauration en attente.
+Mettre un chemin local privé dans `RECU_PRIVE_NOVA` et dans `CLE_PRIVEE_RESTAURATION`. Le profil utilise les identifiants AWS déjà configurés, hors dépôt. Le contrôle compare l’empreinte au reçu, exige exactement les deux membres attendus et vérifie leur déchiffrement complet. Il demande à `pg_restore` de lire la liste de l’export en flux. Une erreur laisse la restauration en attente. Consigner le symptôme et vérifier le reçu ou les droits avant toute nouvelle tentative.
 
 Après la réussite du contrôle, extraire les deux membres chiffrés dans le dossier isolé et examiner les rôles en privé. Après revue, restaurer sur le service isolé vérifié. Activer `pipefail` pour propager aussi un échec du déchiffrement.
 
 ```bash
 set -o pipefail
+cd "$dossier_reprise_nova"
 tar -xf archives.tar -- base.dump.age roles.sql.age
 age --decrypt -i "$CLE_PRIVEE_RESTAURATION" base.dump.age |
   PGSERVICE=nova_restauration pg_restore --no-password --exit-on-error --single-transaction --dbname='service=nova_restauration'

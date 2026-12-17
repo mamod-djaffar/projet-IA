@@ -17,7 +17,7 @@ Pour la remise pédagogique, les preuves attendues sont l’exercice fictif, le 
 | Emails | Dix confirmations reçues sur Yahoo sous cinq minutes, borne maximale 56 388 ms. Les résultats d’enregistrement, d’acceptation et de réception restent au dossier. Un contrôle ciblé sur la cible reste à effectuer. |
 | Retour de version et accès | Retour compatible et contrôles de droits déjà exercés localement. Contrôles sur la version et l’URL de remise à joindre. |
 | Restauration | PostgreSQL natif et écrans Edge vérifiés sur banc local avec envoi coupé. Le point externe réellement restauré reste attendu. |
-| Surveillance | Réception pédagogique sur la sonde fictive acquise. Réception depuis la chaîne de la cible à vérifier. |
+| Surveillance | Quatre notifications réelles Proton et Yahoo vérifiées après l’échec définitif simulé et le rétablissement de la sonde Nova en recette (16 décembre). La chaîne périodique de la version publiée reste à vérifier. |
 | Protection des données | Notice pédagogique et exercice des droits fictifs validés. Vérifier la notice sur la version en ligne. |
 
 **Contrôle manuel local confirmé par Mamod le 16 décembre 2026.** Le formulaire public affichait la notice détaillée et le contact de support. Le compte administrateur de test a ouvert la liste paginée. Dans **À traiter**, une recherche de `NS-71A91C9B7F4F4677B31B97D8F52B5287` a rendu un seul résultat. Le détail montrait le dépôt original, le statut **En cours** et l’historique chronologique avec les intervenants. La vérification s’est déroulée en lecture seule. Mamod a également relu ce bilan et confirmé que les preuves locales et celles de la cible étaient correctement distinguées.
@@ -25,6 +25,18 @@ Pour la remise pédagogique, les preuves attendues sont l’exercice fictif, le 
 **5.1 — Exercice fictif et guide.** Les deux parcours des collaborateurs fictifs dans Edge ont vérifié connexion, recherche, traitement, historique et retour dans **À traiter**. Le guide indique l’action suivante pour chacun des statuts **Nouvelle** et **En cours**. Le contrôle manuel du 16 décembre confirme la lisibilité du parcours avec l’administrateur. La preuve du changement de statut provient de l’exercice Edge.
 
 La version, l’URL, la preuve de sécurité de la cible, les délais par parcours et les écarts restant à arbitrer seront versés au dossier 4.9 après les contrôles autorisés. La remise attend la décision de Mamod. L’ouverture aux vraies demandes relève d’une décision distincte.
+
+## Pièces à joindre au dossier de remise
+
+| Pièce | Preuve et opération restante |
+|---|---|
+| Version et sécurité · 4.1, 4.2 | Joindre le commit relevé dans le conteneur, l’URL HTTPS, le relevé public, la preuve des quatre profils SQL et le retour de version avec la même demande. Relever les prestations et lieux de traitement d’après AD-7. |
+| Délais et email · 4.5 | Joindre les preuves déjà acquises des vingt dépôts, dix traitements, de la reprise et de la réception des dix confirmations Yahoo. Ajouter les mesures séparées sur la cible et l’acceptation puis la réception du contrôle email ciblé. |
+| Exploitation et reprise · 4.6, 4.7 | Joindre le journal de l’exercice Healthchecks de la cible et le relevé de restauration d’une archive externe réellement déposée. Indiquer l’impact si le profil d’export ou le contrôle du stockage reste bloqué. |
+| Confidentialité · 4.8 | Joindre l’exercice fictif déjà validé et les résultats de la notice sur l’URL de remise. |
+| Démonstration · 5.1, 5.2 | Joindre le guide, les deux exercices fictifs acquis et les compléments ci-dessus. Pour chaque écart, noter son effet, la correction ou la suite, et l’accord daté si un report compatible avec les critères est retenu. |
+
+Renseigner le responsable de la démonstration, le contact de support et la décision datée de remise après examen des pièces. Les résultats d’un banc fictif restent indiqués comme tels, même si les notifications ont été reçues. [Recette groupée](4-cible-recette-groupee.md) · [Exploitation](4-exploitation-et-ouverture.md)
 
 Les fiches suivantes restent disponibles pour un pilote réel après décision d’ouverture. Les relevés renseignés sont réservés au référent et aux personnes habilitées.
 
