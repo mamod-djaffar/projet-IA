@@ -9,6 +9,7 @@ const states = {
   sending: "Envoi en cours",
   accepted: "Accepté par le service d’envoi",
   failed: "Échec de l’envoi",
+  cancelled: "Envoi annulé avant toute tentative",
   uncertain: "Résultat incertain, vérification nécessaire",
 } as const;
 const delivery = {
@@ -25,6 +26,7 @@ const alertLabels = {
   uncertain: "Résultat toujours à vérifier",
   failed: "Aucune reprise automatique prévue",
   expired: "Fenêtre automatique des 24 heures écoulée",
+  cancelled: "Annulation de la confirmation fictive",
 };
 
 export default async function ConfirmationHistory({ userId, reference, recipient }: {
@@ -59,7 +61,7 @@ export default async function ConfirmationHistory({ userId, reference, recipient
             />}
             {history.alerts.length > 0 && <ul>
               {history.alerts.map((alert) => <li key={alert.reason}>
-                Alerte interne · <DateLabel value={alert.createdAt} /> · {alertLabels[alert.reason]}
+                {alert.reason === "cancelled" ? "Journal d’exploitation" : "Alerte interne"} · <DateLabel value={alert.createdAt} /> · {alertLabels[alert.reason]}
               </li>)}
             </ul>}
             {history.attempts.length === 0 ? <p>Aucune tentative enregistrée.</p>

@@ -31,7 +31,7 @@ export type ConfirmationAttempt = {
   deliveryState: "deferred" | "delivered" | "failed" | null;
   observedAt: Date | null;
 };
-type ConfirmationAlert = { reason: "uncertain" | "failed" | "expired"; createdAt: Date };
+type ConfirmationAlert = { reason: "uncertain" | "failed" | "expired" | "cancelled"; createdAt: Date };
 
 export async function asInternalUser<T>(userId: string | null, mode: "read" | "write", operation: (client: PoolClient) => Promise<T>) {
   const client = await databasePool("internal").connect().catch((error: unknown) => {

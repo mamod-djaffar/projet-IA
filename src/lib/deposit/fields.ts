@@ -16,6 +16,7 @@ export const confirmationMessages = {
   pending: "L’email de confirmation est à envoyer.",
   accepted: "Le service d’envoi a accepté l’email de confirmation. Sa réception n’est pas encore vérifiée.",
   failed: "L’email de confirmation n’a pas pu être envoyé. Conservez votre référence. Vous n’avez pas à déposer une nouvelle demande.",
+  cancelled: "L’envoi de l’email de confirmation a été annulé. Votre demande reste enregistrée. Conservez votre référence.",
 } as const;
 export type ConfirmationState = keyof typeof confirmationMessages;
 export function isConfirmationState(value: unknown): value is ConfirmationState {
