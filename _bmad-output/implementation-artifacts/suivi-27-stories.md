@@ -1,14 +1,16 @@
 # Nova Services — Les 27 stories BMAD
 
-État du 17 décembre 2026. Les statuts sont copiés du suivi BMAD et les intitulés viennent d’epics.md. C1, C2, etc. renvoient à la numérotation des critères de la story. Une preuve locale reste identifiée comme telle. Pour les stories terminées, le tableau reprend la validation enregistrée par BMAD ou par Mamod.
+État du 18 décembre 2026. Les statuts sont copiés du suivi BMAD et les intitulés viennent d’epics.md. C1, C2, etc. renvoient à la numérotation des critères de la story. Une preuve locale reste identifiée comme telle. Pour les stories terminées, le tableau reprend la validation enregistrée par BMAD ou par Mamod.
 
-**Total** — 19 `done`, 8 `in-progress`, 0 `backlog`. Le pilote réel de deux semaines, la formation réelle, la comparaison des oublis, la généralisation et la charge à 20 connexions simultanées et 10 000 demandes restent des perspectives facultatives d’exploitation réelle.
+**Total** — 27 terminées, 0 ouverte. Les cinq epics sont terminés. Le pilote réel de deux semaines, la formation réelle, la comparaison des oublis, la généralisation et la charge à 20 connexions simultanées et 10 000 demandes restent des perspectives facultatives d’exploitation réelle.
+
+Le [tableau détaillé des 27 stories](tests/validation-globale-2026-12-18.md#matrice-des-27-stories) présente les 95 critères, les résultats actuels et la réserve sur la première échéance quotidienne de sauvegarde.
 
 | Travail restant | Nombre | Stories |
 |---|---:|---|
-| Chaîne périodique et compte rendu sur la cible | 1 | 4.6. Réception réelle en recette acquise pour 2.2 et 4.6. |
-| Validation sur l’environnement retenu et décisions d’exploitation | 5 | 4.1, 4.2, 4.5, 4.7, 4.8. Le contrôle P-1 du proxy reste dans le dossier avant ouverture. |
-| Dossier de remise et bilan de recette | 2 | 4.9, 5.2. Le guide et l’exercice de 5.1 sont acquis. |
+| Chaîne périodique et compte rendu sur la cible | 0 | 4.6. Exercice réel sur la cible, DOWN et UP reçus sur Yahoo et Proton. |
+| Sauvegarde externe et restauration | 0 | 4.7. Compte dédié, export et restauration de la version exacte vérifiés. Déclenchement planifié testé et calendrier quotidien actif. |
+| Dossier de décision de remise | 0 | 4.9. Remise pédagogique validée le 18 décembre 2026. |
 
 | Story et intitulé | Statut BMAD | Critères validés ou preuves disponibles | Critères restant à satisfaire | Intervention de Mamod |
 |---|---|---|---|---|
@@ -28,17 +30,17 @@
 | **3.3** — Retirer ou rendre les accès d’un collègue | `done` | C1–C4 validés. Annulation, changement de rôle, retrait d’accès en session, reconnexion, historique et protection du dernier administrateur. | Aucun pour la story. La durée d’identification des anciens comptes relève de 4.8. | — |
 | **3.4** — Tenir les catégories à jour | `done` | C1–C4 validés. Catégories initiales, gestion, rattachement historique, doublons, dernière catégorie et trace. | Aucun. | — |
 | **3.5** — Mettre à jour le contact de support | `done` | C1–C3 validés. Annulation, refus de saisie, droits et propagation vérifiés dans Edge sur base fictive. Le contact d’une confirmation reçue sur Yahoo correspond à l’adresse Supabase et au formulaire. | Aucun. | — |
-| **4.1** — Vérifier une publication et savoir revenir en arrière | `in-progress` | C3 démontré localement. Une demande créée sur la version récente est restée visible après retour à la version précédente. Lanceur de retour préparé. Guide de configuration spécifique à OuiHeberg VPS Linux 04G à Marseille. | C1–C3 sur l’environnement retenu. Relevé de publication, preuves prestataires, recette post-publication et retour hors production sur l’hébergement. | Confirmer l’accès à la cible, puis autoriser séparément la publication d’essai. Désigner la personne responsable et valider le relevé. |
-| **4.2** — Vérifier les accès autorisés et interdits | `in-progress` | C1–C2 vérifiés localement sur quatre profils et confirmés pour les accès administratifs du lot connecté. Contrôles PostgreSQL distincts. | C3 sur l’hébergement. HTTPS, secrets, mots de passe et absence d’exposition publique de la base et des outils privés. | Donner un accord distinct pour la vérification d’hébergement avec le responsable technique. |
+| **4.1** — Vérifier une publication et savoir revenir en arrière | `done` | Version et URL publiées, dépôt mesuré et référence conservée lors du retour hébergé. Connexions, lectures et réception Yahoo ciblée validées. | Aucun. | — |
+| **4.2** — Vérifier les accès autorisés et interdits | `done` | Quatre profils vérifiés par SQL sur Supabase. Refus directs et retrait à session ouverte acquis sur le banc. HTTPS, schéma Nova privé, port 3000 fermé et proxy vérifiés sur la cible. | Aucun pour la story. | — |
 | **4.3** — Tester les limites de dépôt et de connexion | `done` | C1–C3 vérifiés localement. Seuils, délai, réseau partagé, compte visé depuis plusieurs adresses, validation des données et référence retrouvée malgré le quota. Seuils de départ déjà acceptés. | Le contrôle du proxy cible reste exigé par P-1 avant ouverture et figure dans le dossier 4.9. | Aucune pour cette story. |
 | **4.4** — Parcourir le site au clavier et sur téléphone | `done` | C1–C4 validés. Clavier, largeur, zoom à 200 %, focus, boutons, lisibilité, contrastes et données identiques en mobile. | Aucun. | — |
-| **4.5** — Vérifier les délais et le parcours complet sur des demandes fictives | `in-progress` | Petit banc Edge local sur compilation de production : 40 affichages réussis, avec un dépassement pour la liste. Le banc SQL a retrouvé 20 dépôts et vérifié la reprise sans doublon et 10 traitements. Yahoo : dix confirmations sous cinq minutes, borne de 56 388 ms. Banc de dépôt unique prêt et testé sur serveur fictif. | Mesures proportionnées et contrôle email ciblé sur la version déployée. | Autoriser un seul dépôt fictif à mutualiser avec le contrôle email ciblé lors de la recette cible. |
-| **4.6** — Recevoir une alerte et orienter une personne en cas de panne | `in-progress` | Recette réelle Nova sur le contrôle dédié le 16 décembre. DOWN puis UP, alertes et rétablissement reçus sur Proton et Yahoo. Minuteur et journal vérifiés localement. | Réception et délai de la chaîne périodique sur la cible, contact de secours et compte rendu de reprise. | Créer le contrôle distinct sur Healthchecks lors de la mise en service autorisée. |
-| **4.7** — Restaurer une sauvegarde sans rouvrir d’anciens accès | `in-progress` | Export, chiffrement et restauration native vérifiés avec des données fictives. C2 vérifié dans Edge avec envois coupés. Précontrôle de couverture Nova/Auth testé localement. Minuteur quotidien validé sans activation. | Qualifier le profil d’export Supabase dédié. Les quatre lectures S3 sont refusées au reader. Vérifier la configuration et la restauration d’un point externe protégé sur la cible isolée. | Maintenir le suivi du ticket Scaleway. Le repli Backblaze reste soumis à accord. |
-| **4.8** — Informer les demandeurs et exercer leurs droits | `in-progress` | Notice détaillée et contact vérifiés localement par Mamod. Exercice fictif des droits, revue à 90 jours et réapplication après restauration éprouvés localement. Le contrôle automatisé de la notice passe sur l’application locale et détecte un contact différent. | Appliquer le contrôle en lecture seule au formulaire de la version en ligne. | Désignation du responsable et mentions définitives réservées à un usage réel. |
-| **4.9** — Décider si le challenge peut être livré | `in-progress` | Dossier de remise préparé. Les preuves fictives de retranscription sont conservées. | URL, version, preuves cible, écarts et décision de remise. | Autoriser la publication séparément, puis valider le dossier complet. |
+| **4.5** — Vérifier les délais et le parcours complet sur des demandes fictives | `done` | Deux dépôts cibles mesurés et 30 lectures sous 2 s. Vingt dépôts, dix traitements et reprise sans doublon validés sur banc. Dix emails historiques et un contrôle ciblé sur la cible reçus sous cinq minutes. | Aucun. | — |
+| **4.6** — Recevoir une alerte et orienter une personne en cas de panne | `done` | Huit annulations tracées sans tentative. Exercice Healthchecks UP → DOWN → UP réel, notifications sur Yahoo et Proton sous cinq minutes. Contrôle cible UP et transmissions automatiques vérifiées le 18 décembre. | Suivre les signaux dans l’exploitation courante. | Aucune pour la recette de la story. |
+| **4.7** — Restaurer une sauvegarde sans rouvrir d’anciens accès | `done` | Rôle dédié qualifié sous TLS, version externe protégée et restaurée, anciennes sessions retirées en copie, déclenchement systemd réel et reçu vérifié. Calendrier quotidien actif jusqu’au 10 février. | Suivre la cadence et l’arrêt dans l’exploitation courante. | Aucune pour la recette de la story. Risques hérités de `PUBLIC` acceptés pour la cible fictive. |
+| **4.8** — Informer les demandeurs et exercer leurs droits | `done` | Notice, avertissements, détail et contact vérifiés sur la version en ligne. Exercice des droits, revue à 90 jours et réapplication d’une suppression prouvés en recette fictive. | Aucun pour le challenge. Les mentions réelles relèvent d’une ouverture ultérieure. | — |
+| **4.9** — Décider si le challenge peut être livré | `done` | C1–C2 satisfaits. Mamod Djaffar, responsable du projet et de la démonstration, a validé le 18 décembre 2026 la remise de `d11b085` sur `https://185.248.33.194`, avec comptes et données fictifs. Contact pédagogique validé au dossier. | — | — |
 | **5.1** — Exercer le suivi avec des comptes fictifs | `done` | Deux comptes fictifs ont réussi connexion, recherche, traitement, historique et retour dans À traiter dans Edge. Le guide indique l’action suivante pour Nouvelle et En cours. Contrôle manuel de lecture consigné le 16 décembre. | Joindre les preuves déjà acquises au dossier 4.9. | — |
-| **5.2** — Préparer le bilan de recette | `in-progress` | Bilan de remise lu par Mamod, avec distinction entre les preuves locales et celles de la cible. | Ajouter la version publiée, ses résultats et l’arbitrage des éventuels écarts. | Relire uniquement les compléments au moment de la remise. |
+| **5.2** — Préparer le bilan de recette | `done` | Version, résultats locaux et cible, corrections, impacts et validations manquantes sont documentés. Les preuves email distinguent acceptation et réception. | Continuer à joindre les preuves obtenues au dossier de décision 4.9. | — |
 
 ## Ce que Mamod peut vérifier à l’écran
 
@@ -74,7 +76,9 @@ Les contrôles des stories terminées servent de repères et n’ont pas à êtr
 | 5.1 | Avec un compte fictif, retrouver la référence, vérifier la transition dans l’historique puis la présence dans À traiter. Le guide doit suffire pour refaire le parcours. |
 | 5.2 | Bilan de remise avec preuves existantes, contrôles encore attendus, réceptions distinctes des acceptations et écarts identifiés. |
 
-## Travaux et validations des 8 stories ouvertes
+## Historique des travaux quand 8 stories étaient ouvertes
+
+Les tableaux suivants conservent les dépendances identifiées avant la recette de la cible. Les statuts et preuves à jour figurent au début du document. La décision de remise a été enregistrée le 18 décembre 2026.
 
 | Story | Développement ou mise en place encore nécessaires | Validation restante |
 |---|---|---|
@@ -82,7 +86,7 @@ Les contrôles des stories terminées servent de repères et n’ont pas à êtr
 | **4.2** | Configurer HTTPS, réseau privé et accès d’administration sur la cible approuvée. Prévol automatisé vérifié localement. Aucun changement de droits applicatifs identifié. | C3 sur la cible. Contrôler TLS, séparation des secrets et invisibilité publique de la base et des outils privés. Garder les preuves locales C1–C2. |
 | **4.5** | Le banc de lectures lance le scénario de remise par défaut. Préparer le relevé du dépôt en respectant les quotas actifs. | Mesurer les quatre parcours et effectuer un contrôle email ciblé sur la version publiée. La recette Yahoo existante est acquise. |
 | **4.6** | Minuteur, journal et saisie masquée de l’URL préparés. | Vérifier sur la cible l’alerte, la reprise, les journaux liés à la version et le contact de secours. La qualification du parcours Healthchecks en recette est acquise. |
-| **4.7** | Le bucket et les deux profils existent. Confirmer les droits d’inspection et installer le minuteur validé sur le poste autorisé après la recette. | Constater les quatre lectures, déposer et restaurer l’archive fictive, puis qualifier la cadence, les points récupérables et les délais sur la cible isolée. |
+| **4.7** | Bucket protégé attesté en console, deux profils vérifiés et export ponctuel Nova/Auth restauré localement. Unités sauvegarde installées et vérifiées précédemment sur le VPS. | Résoudre le refus d’écriture, restaurer depuis la version externe et qualifier l’export quotidien, le point de reprise et les délais. |
 | **4.8** | Notice intégrée, contact configuré et exercice fictif documenté. | Vérifier la notice et le contact sur la version publiée. Approbations supplémentaires avant un usage réel. |
 | **4.9** | Rassembler les preuves dans le dossier préparé avec le guide 5.1 et le bilan 5.2. | Version en ligne, responsables de la démonstration, écarts et décision de remise. |
 | **5.2** | Bilan de remise préparé. | Ajouter les résultats de la cible et les corrections ou écarts avant 4.9. |
@@ -92,7 +96,7 @@ Les contrôles des stories terminées servent de repères et n’ont pas à êtr
 | Lot | Story | Preuve acquise | Critères et dépendance restants |
 |---|---|---|---|
 | Surveillance | **4.6** | C1 et C3 exercés localement. Sonde et relais réel vérifiés en recette le 16 décembre. | C2 et C4 sur la cible : relever réception, rétablissement, contact de secours, diagnostic et reprise. |
-| Restauration | **4.7** | C2–C3 exercés sur banc isolé, avec envois coupés. La tâche vérifie désormais la couverture Nova/Auth avant l’export. | C1 : profil Supabase, rôles et réglages de reprise, quatre lectures Scaleway et point externe protégé. Rejouer C2–C3 sur ce point isolé et mesurer C4. Ce lot avance indépendamment du VPS dès que les accès dédiés existent. |
+| Restauration | **4.7** | C2–C3 exercés sur banc isolé, avec envois coupés. L’export ponctuel couvre Nova/Auth et la version externe protégée a été restaurée et contrôlée en PostgreSQL. | C1 : export quotidien autorisé et reçu vérifié sur la cible. C4 : mesurer la reprise complète et rapprocher les fonctions vérifiées des objectifs. |
 | Préparation de la cible | **4.1** | Guide, paquet autonome, prévol et retour de version local sur la même base. | C1–C3 sur le VPS : environnement et version exacte, garanties et séparation, dépôt, email ciblé, connexion, lecture et retour de version. |
 | Préparation de la cible | **4.2** | C1–C2 sur banc isolé, rôles PostgreSQL et refus vérifiés. | C3 : certificat, séparation des secrets, ports et accès aux outils, plus contrôle de l’adresse client derrière Nginx. |
 | Préparation de la cible | **4.5** | C3 acquis sur les dépôts, reprises et traitements fictifs, preuves Yahoo et panne conservées pour C4. | C1–C2 : mesures du petit échantillon de remise sur le VPS. C4 : un email ciblé distinguant acceptation et réception. |
@@ -100,7 +104,7 @@ Les contrôles des stories terminées servent de repères et n’ont pas à êtr
 | Dossier | **5.2** | Bilan préparé, distinctions entre les preuves relues par Mamod. | C1–C2 : compléter version publiée, résultats, liens vers les contrôles et traitement des écarts. |
 | Dossier | **4.9** | Guide et exercice 5.1 disponibles. | C1–C2 après 5.2 : ajouter URL, version, preuves, responsable de la démonstration et décision de remise datée. |
 
-## Séances groupées pour lever les dépendances
+## Séances groupées prévues avant la recette de la cible
 
 Mamod conserve le PC, Supabase, Scaleway TEM et Healthchecks. La [préparation de la recette](tests/4-cible-recette-groupee.md#critères-et-ressources-avec-le-choix-de-mamod) indique pour chaque story les preuves réalisables avec ces ressources et celles qui restent liées à la cible ou au stockage externe. Le [dimensionnement](tests/4-dimensionnement-cible.md) reste disponible si la question d’un hébergement est rouverte.
 

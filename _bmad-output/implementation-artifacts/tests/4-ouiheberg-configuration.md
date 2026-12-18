@@ -96,6 +96,26 @@ sudo sshd -t &&
 
 Attendre les quatre valeurs ci-dessus. Lancer `sudo systemctl reload ssh` puis vérifier encore un accès par clé dans une nouvelle fenêtre, avec `sudo -v`, avant de fermer les sessions de secours. [OpenSSH sur Ubuntu](https://ubuntu.com/server/docs/openssh-server/)
 
+### Accès d’administration depuis un réseau à adresse variable
+
+Pour la remise, conserver la restriction SSH à l’adresse du poste et rétablir l’accès par la console OuiHeberg si cette adresse change. Depuis une console authentifiée, ajouter uniquement la nouvelle adresse sur `22/tcp`, tester la connexion par clé de `nova-admin` avec l’empreinte d’hôte confirmée, puis retirer l’ancienne règle. Garder l’accès à la console pendant l’essai. [Console OuiHeberg](https://www.ouiheberg.com/en/documentation/article/manage-vps-client-area) · [Pare-feu Ubuntu](https://ubuntu.com/server/docs/security-firewall/)
+
+**Diagnostic du 18 décembre 2026.** Windows et WSL présentent la même IPv4 publique, confirmée par deux mesures indépendantes. Mamod est passé du réseau de la pharmacie à celui du domicile. Depuis Windows, la cible répond en HTTPS 200 et le contrôle du certificat réussit. La connexion TCP au seul port SSH dépasse le délai depuis Windows et WSL, avant la négociation de la clé du serveur. Les traces locales retrouvées confirment la restriction à une adresse source, sans indiquer l’adresse de la règle active. La valeur de cette règle et les journaux côté hôte attendent l’accès à la console. L’hypothèse à vérifier en premier est que la règle SSH autorise encore l’IPv4 de l’ancien réseau. L’agent WSL ne présente pas actuellement de clé utilisable : le chargement de la clé existante sera à contrôler une fois le port joignable. La nouvelle adresse du poste est à mesurer au moment de la remise en accès, sans la figer dans le dépôt.
+
+Dans **Mes services → nova-services → Console**, ouvrir une session locale authentifiée et relever uniquement l’état de SSH et la règle UFW qui vise `22/tcp`.
+
+```bash
+sudo ufw status numbered
+sudo ss -lnt 'sport = :22'
+sudo systemctl is-active ssh.socket ssh.service
+```
+
+Si une écoute est présente et que la règle vise une autre adresse, ajouter uniquement l’IPv4 mesurée du poste en `/32` avec `sudo ufw allow from ADRESSE_IPV4/32 to any port 22 proto tcp`. Laisser l’ancienne règle en place pendant la vérification d’une nouvelle session par clé et avec empreinte stricte. Si l’adresse est déjà admise ou si aucune écoute n’apparaît, relever `sudo journalctl -u ssh -u ssh.socket -n 25 --no-pager` depuis la console avant tout changement. Le nom de compte, la clé et les réglages d’authentification existants restent la référence.
+
+**Accès rétabli le 18 décembre 2026.** La console OuiHeberg déjà authentifiée a permis de comparer UFW avant et après intervention. L’IPv4 du domicile manquait. La seule règle ajoutée autorise cette adresse en `/32` sur `22/tcp`. Les deux règles SSH antérieures, dont la règle historique de la pharmacie, et les ports web sont restés en place. UFW est actif. `sshd -T` confirme l’accès par clé, l’interdiction de root et la désactivation du mot de passe et de l’authentification interactive. Une connexion indépendante depuis WSL a vérifié l’empreinte officielle, utilisé la clé existante et retourné `nova-admin` sur `nova-services`.
+
+Si les changements d’adresse deviennent fréquents et qu’un accès direct depuis plusieurs réseaux est nécessaire, l’option sans nouveau service consiste à limiter la fréquence des connexions à `22/tcp` dans UFW tout en gardant les autres entrées bloquées par défaut. Le service SSH devient joignable publiquement et sera davantage sollicité par les robots. L’accès reste réservé à `nova-admin` par clé, avec connexion root, mot de passe et authentification interactive interdits. Avant d’adopter cette option, vérifier les réglages effectifs avec `sshd -T`, le comportement de la règle sur IPv4 et IPv6, puis tester une deuxième connexion depuis un autre réseau et garder la console comme secours. Cette option reste soumise à accord après rétablissement de l’accès. WireGuard est différé et aucun port supplémentaire n’est requis pour la remise. [OpenSSH Ubuntu](https://ubuntu.com/server/docs/service-openssh/) · [Limitation avec UFW](https://help.ubuntu.com/community/SSH/OpenSSH/Advanced)
+
 ## 3. Installer les dépendances
 
 Dans la session d’administration, sur le VPS réservé à Nova, faire passer d’abord le contrôle du pare-feu et des paquets existants. Une fois la session d’administration par clé vérifiée, lancer la mise à jour Ubuntu puis l’installation automatisée. Le script vérifie la clé de signature Docker avant de configurer son dépôt pour Ubuntu Noble. Le premier mode ne modifie aucun fichier ni paquet. Le second laisse Nginx arrêté et vérifie que les ports web restent sans écoute. En cas de conflit, examiner les paquets existants avant toute suppression.
@@ -159,21 +179,29 @@ Certbot 5.12.0 est installé sur le VPS, l’option `--ip-address` a été véri
 
 Le modèle IPv4 a réussi sur Nginx 1.24 du VPS avec une instance temporaire liée à la boucle locale et un certificat fictif. Le test a vérifié la réponse au défi ACME, la redirection, le refus d’un autre nom d’hôte et la validation TLS sans SNI. La configuration publique et le certificat réel restent soumis à l’autorisation de publication.
 
-Après autorisation de publication, utiliser une configuration HTTP seule et le répertoire `/var/www/nova-acme` de la procédure ci-dessous, avec l’IPv4 comme `server_name` et une écoute IPv4. Ouvrir les ports 80 et 443 pour IPv4 uniquement. Émettre le certificat sur le profil courte durée, avec Certbot 5.4 ou ultérieur. Le certificat est valable 160 heures et le renouvellement doit être vérifié. Le modèle TLS dédié présente le certificat aussi pour les navigateurs qui se connectent à l’adresse numérique sans SNI. [Certificats IP Let’s Encrypt](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)
+Après autorisation de publication, utiliser le site `nova-acme` préparé dans `sites-available`. Il répond uniquement au défi ACME sur l’IPv4 approuvée. Le site `nova-ip` prend ensuite le relais pour la redirection et le HTTPS. Le certificat est valable 160 heures et le renouvellement doit être vérifié. Le modèle TLS présente le certificat aussi pour les navigateurs qui se connectent à l’adresse numérique sans SNI. [Certificats IP Let’s Encrypt](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)
 
 ```bash
+(
+set -euo pipefail
 ip_nova=185.248.33.194
+sudo install -m 0644 /etc/nginx/nova/journal.conf /etc/nginx/conf.d/nova-journal.conf
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo ln -sfn /etc/nginx/sites-available/nova-acme /etc/nginx/sites-enabled/nova
+sudo nginx -t
+sudo systemctl enable --now nginx
 sudo ufw allow from 0.0.0.0/0 to any port 80 proto tcp
 sudo /snap/bin/certbot certonly --preferred-profile shortlived --webroot \
   -w /var/www/nova-acme --cert-name "$ip_nova" --ip-address "$ip_nova"
-sed 's/192\.0\.2\.1/185.248.33.194/g' scripts/exploitation/nginx-nova-ip.conf.example |
-  sudo tee /etc/nginx/sites-available/nova >/dev/null
-sudo nginx -t && sudo systemctl reload nginx
+sudo ln -sfn /etc/nginx/sites-available/nova-ip /etc/nginx/sites-enabled/nova
+sudo nginx -t
+sudo systemctl reload nginx
 sudo ufw allow from 0.0.0.0/0 to any port 443 proto tcp
 sudo /snap/bin/certbot renew --cert-name "$ip_nova" --dry-run
+)
 ```
 
-Le hook de rechargement Nginx décrit plus bas reste nécessaire. Le timer de l’installation Snap doit être actif. Contrôler depuis le PC qu’HTTPS valide le certificat sur l’IPv4 et que le port 3000 reste fermé. Avant test des emails de compte, ajouter uniquement `https://185.248.33.194/connexion/mot-de-passe` dans les redirections autorisées du projet Supabase Nova avec les autorisations appropriées. [Redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
+Le hook `/etc/letsencrypt/renewal-hooks/deploy/nova-nginx` préparé sur l’hôte ne recharge Nginx que pour ce certificat. Le timer de l’installation Snap doit être actif. Contrôler depuis le PC qu’HTTPS valide le certificat sur l’IPv4 et que le port 3000 reste fermé. Avant test des emails de compte, ajouter uniquement `https://185.248.33.194/connexion/mot-de-passe` dans les redirections autorisées du projet Supabase Nova avec les autorisations appropriées. [Redirections Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
 
 ### Procédure pour un nom de domaine, si retenu ultérieurement
 

@@ -1,8 +1,10 @@
 # Nova Services — Assurance qualité et revue de sécurité du challenge
 
+Le [rapport de validation fonctionnelle du 18 décembre](validation-globale-2026-12-18.md) actualise la recette des 27 stories, distingue les rejeux des preuves antérieures et présente le lot Git. Les résultats ci-dessous restent ceux de la campagne du 16 décembre.
+
 Périmètre du 16 décembre 2026 : les 27 stories du challenge sur données fictives, FR-1 à FR-11 et NFR-1 à NFR-7. Les exercices du pilote réel restent disponibles pour une phase facultative. [Critères](../../planning-artifacts/epics.md) · [Détail des 27 stories](../suivi-27-stories.md)
 
-**État BMAD : 19 terminées, 8 en cours.** Les stories ouvertes sont 4.1, 4.2, 4.5, 4.6, 4.7, 4.8, 4.9 et 5.2. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
+**État BMAD : 24 terminées, 3 en cours.** Les stories ouvertes sont 4.6, 4.7 et 4.9. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
 
 ## Plan de test et preuves
 

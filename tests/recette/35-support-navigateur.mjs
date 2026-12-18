@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { appendFileSync } from "node:fs";
@@ -9,6 +9,8 @@ import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as pause } from "node:timers/promises";
+import { test } from "node:test";
+import { promisify } from "node:util";
 import { stringToBase64URL } from "@supabase/ssr";
 import { chromium } from "playwright-core";
 import { verifierConfigurationAlerte } from "../../scripts/exploitation/etat-sonde.mjs";
@@ -26,6 +28,7 @@ const password = "Mot-de-passe-fictif-uniquement";
 const monitorSecret = "secret-de-surveillance-fictif-uniquement";
 const healthPath = "/api/exploitation/sante";
 const challengeLoad = process.argv[2] === "--performance-challenge";
+const qaDeposit = process.argv[2] === "--qa-depot";
 const loadTest = process.argv[2] === "--charge" || challengeLoad;
 const challengeNotice = process.argv[2] === "--notice-challenge";
 const pilotIntake = process.argv[2] === "--reprise-pilote";
@@ -627,6 +630,58 @@ async function registerFixtureUsers(db) {
   }
 }
 
+async function exerciseDepositAcceptance(origin, dbUrl) {
+  const database = new URL(dbUrl);
+  database.pathname = "/nova_story12_test";
+  const run = promisify(execFile);
+  const { stdout } = await run(process.execPath, ["--test", "tests/deposit.test.mjs"], {
+    cwd: root,
+    env: { ...process.env, NOVA_DEPOSIT_TEST_URL: origin, NOVA_DEPOSIT_TEST_DATABASE_URL: database.href,
+      NOVA_DEPOSIT_IP_SECRET: "secret-de-depot-fictif-uniquement" },
+  });
+  process.stdout.write(stdout);
+
+  await test("1.1 C4 · Le formulaire avertit avant de quitter une demande en cours de saisie", async () => {
+    const browser = await chromium.launch({ channel: "msedge", headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(origin);
+      const name = page.getByLabel("Nom", { exact: true });
+      await name.waitFor();
+      const leaveIsPrevented = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+      assert.equal(await page.evaluate(leaveIsPrevented), false);
+      await name.fill("Visiteur fictif");
+      await page.waitForFunction(leaveIsPrevented);
+      await name.clear();
+      await page.waitForFunction(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+    } finally { await browser.close(); }
+  });
+
+  await test("1.2 C2 · Après une erreur, la demande reste à l’écran et peut être renvoyée", async () => {
+    const browser = await chromium.launch({ channel: "msedge", headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(origin);
+      await fillDeposit(page, "Demande fictive à reprendre", "Saisie à conserver");
+      const result = page.getByRole("heading", { name: "Votre demande est enregistrée", exact: true });
+      await page.route("**/api/demandes", (route) => route.fulfill({ status: 503, json: { status: "failed" } }), { times: 1 });
+      await page.getByRole("button", { name: "Envoyer ma demande", exact: true }).click();
+      await page.getByText(/Votre demande n’a pas pu être enregistrée/).waitFor();
+      assert.equal(await result.count(), 0);
+      assert.equal(await page.getByLabel("Description", { exact: true }).inputValue(), "Saisie à conserver");
+
+      await page.route("**/api/demandes", (route) => route.abort("internetdisconnected"), { times: 1 });
+      await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+      const retry = page.getByRole("button", { name: "Réessayer le même envoi", exact: true });
+      await retry.waitFor();
+      assert.equal(await result.count(), 0);
+      assert.equal(await page.getByLabel("Description", { exact: true }).inputValue(), "Saisie à conserver");
+      await retry.click();
+      await result.waitFor();
+    } finally { await browser.close(); }
+  });
+}
+
 if (restoreScreen) {
   const bin = process.env.NOVA_RECETTE_PG_BIN;
   if (!bin) throw new Error("NOVA_RECETTE_PG_BIN doit désigner les exécutables PostgreSQL natifs du banc.");
@@ -649,6 +704,7 @@ if (restoreScreen) {
   try {
     const connect = production ? avecTlsJetable : avecConnexionJetable;
     await connect(db, (dbUrl) => application(dbUrl, authPort, async (origin, receiptPath) => {
+      if (qaDeposit) return exerciseDepositAcceptance(origin, dbUrl);
       if (loadTest) return (screenLoad || screenWitness ? measureScreen : measureLoad)(origin, cookies, db);
       if (challengeNotice) return exerciseChallengeNotice(origin);
       if (pilotIntake) return exercisePilotIntake(origin);

@@ -18,10 +18,19 @@ test("Le précontrôle d’export vérifie la couverture du schéma réellement 
     ]);
 
     await db.exec(`
+      CREATE ROLE recette_export;
+      GRANT SELECT ON ALL TABLES IN SCHEMA auth TO recette_export;
+      SET ROLE recette_export;
+    `);
+    const [authSansUsage] = await contrôler();
+    assert.deepEqual(Object.values(authSansUsage), ["auth", 3, 3, 0, 0]);
+
+    await db.exec(`
+      RESET ROLE;
       DROP TABLE auth.identities;
       ALTER TABLE nova.support_settings RENAME TO support_settings_fixture;
       CREATE VIEW nova.support_settings AS SELECT * FROM nova.support_settings_fixture;
-      CREATE ROLE recette_export;
+      REVOKE SELECT ON ALL TABLES IN SCHEMA auth FROM recette_export;
       GRANT USAGE ON SCHEMA nova, auth TO recette_export;
       GRANT SELECT ON ALL TABLES IN SCHEMA nova TO recette_export;
       SET ROLE recette_export;

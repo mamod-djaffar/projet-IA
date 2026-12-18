@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:31
-last_updated: 12-16-2026
+last_updated: 12-18-2026
 project: projet-ia
 project_key: NOKEY
 tracking_system: file-system
@@ -66,30 +66,30 @@ development_status:
   3-5-mettre-à-jour-le-contact-de-support: done
   epic-3-retrospective: optional
 
-  epic-4: in-progress
-  # Cible OuiHeberg, compilation et modèles Compose/Nginx vérifiés le 17 décembre. Supabase fictif et IPv4 retenus. Configuration web privée prête, envois coupés. Publication et retour hébergés attendus.
-  4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: in-progress
-  # Quatre rôles Supabase conformes depuis le PC. Accès SSH par clé et pare-feu vérifiés sur le VPS. Ports web fermés. Certificat et connexions Supabase depuis l’application cible restent à vérifier.
-  4-2-vérifier-les-accès-autorisés-et-interdits: in-progress
+  epic-4: done
+  # Publication, HTTPS, retour et parcours connecté validés. Confirmation NS-E2F8CBDDB2444F9A8DC193A8AC5EE860 reçue dans Yahoo à 18 h 21 avec référence, contenu et contact conformes.
+  4-1-vérifier-une-publication-et-savoir-revenir-en-arrière: done
+  # Quatre profils vérifiés en SQL sur Supabase. Refus directs et retrait à session ouverte acquis sur le banc. HTTPS, refus du schéma Nova anonyme, isolation, redirection et journalisation vérifiés sur la cible publiée.
+  4-2-vérifier-les-accès-autorisés-et-interdits: done
   # C1–C3 couverts par les preuves Edge et SQL existantes. Proxy de la cible à vérifier au titre de P-1 avant ouverture réelle.
   4-3-tester-les-limites-de-dépôt-et-de-connexion: done
   # Essais locaux et validation à l’écran de Mamod réussis.
   4-4-parcourir-le-site-au-clavier-et-sur-téléphone: done
-  # Dix confirmations Yahoo acquises. Banc de lectures et banc de dépôt unique prêts. Résultats des quatre parcours et contrôle email ciblé attendus sur la version déployée.
-  4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: in-progress
-  # Quatre notifications réelles confirmées le 16 décembre pour la sonde Nova en recette isolée. Contrôle de production distinct prévu. Chaîne, journal et compte rendu de la cible attendus.
-  4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: in-progress
-  # Restauration native et Edge vérifiées. Récupération contrôlée d’un reçu préparée localement. Le rôle postgres ne peut pas déléguer USAGE sur Auth. Qualification de l’export, lectures Scaleway et restauration externe attendues.
-  4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: in-progress
-  # Notice détaillée et contact vérifiés par Mamod. Le contrôle Edge groupé vérifie aussi l’invitation aux données fictives et l’avertissement de saisie. Version en ligne à vérifier. Identité, durées et effacement ciblé TEM relèvent de l’usage réel.
-  4-8-informer-les-demandeurs-et-exercer-leurs-droits: in-progress
-  # Dossier de remise du challenge sur données fictives. URL, version, preuves cible et décision attendues.
-  4-9-décider-si-le-challenge-peut-être-livré: in-progress
+  # Deux dépôts cibles mesurés et 30 lectures sous 2 s. Les preuves locales des 20 dépôts et 10 traitements restent acquises. Dix emails historiques et un contrôle ciblé sur la cible reçus sous cinq minutes. Borne Yahoo du contrôle ciblé : 88 160 ms.
+  4-5-vérifier-les-délais-et-le-parcours-complet-sur-des-demandes: done
+  # Migration appliquée et d11b085 publié. Huit annulations tracées, aucune tentative. Exercice Healthchecks cible UP → DOWN → UP, Yahoo et Proton constatés sous cinq minutes, sonde finale nominale.
+  4-6-recevoir-une-alerte-et-orienter-une-personne-en-cas-de-panne: done
+  # Compte dédié en service. Sauvegarde protégée et version exacte restaurée. Sessions et jetons retirés de la copie. Déclenchement systemd réel réussi, minuteur 06 h UTC actif avec arrêt au 10 février.
+  4-7-restaurer-une-sauvegarde-sans-rouvrir-d-anciens-accès: done
+  # Notice, avertissements, détail et contact vérifiés dans Edge sur la cible. Exercice des droits, revue à 90 jours et réapplication après restauration acquis sur les bancs fictifs. Mentions réelles réservées à un usage réel.
+  4-8-informer-les-demandeurs-et-exercer-leurs-droits: done
+  # C1–C2 satisfaits. Dossier consolidé et remise de d11b085 sur données fictives validée le 18 décembre 2026 par Mamod Djaffar, responsable du projet et de la démonstration.
+  4-9-décider-si-le-challenge-peut-être-livré: done
   epic-4-retrospective: optional
 
-  epic-5: in-progress
+  epic-5: done
   # C1–C2 satisfaits. Deux exercices fictifs réussis dans Edge et guide des prochaines actions disponible. Contrôle de lecture manuel local confirmé le 16 décembre.
   5-1-exercer-le-suivi-avec-des-comptes-fictifs: done
-  # Bilan lu et confirmé par Mamod le 16 décembre. Résultats et version de la cible encore attendus.
-  5-2-préparer-le-bilan-de-recette: in-progress
+  # Bilan accessible, version publiée, preuves locales et cible distinguées. Corrections, écarts et impacts consignés. La décision de remise est enregistrée en 4.9.
+  5-2-préparer-le-bilan-de-recette: done
   epic-5-retrospective: optional

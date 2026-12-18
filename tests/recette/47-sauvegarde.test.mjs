@@ -11,6 +11,14 @@ const script = fileURLToPath(new URL("../../scripts/exploitation/sauvegarde.bash
 const verifier = fileURLToPath(new URL("../../scripts/exploitation/verifier-archive.bash", import.meta.url));
 const ageDirectory = process.env.NOVA_RECETTE_AGE_BIN;
 const mocks = {
+  date: `if [[ "$*" != "-u +%F" ]]; then exec /usr/bin/date "$@"; fi
+case "$NOVA_FAKE_SCENARIO" in
+  apres-echeance) printf '2027-02-11\\n' ;;
+  franchissement)
+    if [[ -e "$NOVA_FAKE_SIZE.horloge" ]]; then printf '2027-02-11\\n'
+    else touch "$NOVA_FAKE_SIZE.horloge"; printf '2027-02-10\\n'; fi ;;
+  *) printf '2027-02-10\\n' ;;
+esac`,
   flock: '[[ "$NOVA_FAKE_SCENARIO" != verrou ]]',
   psql: 'if [[ "$NOVA_FAKE_SCENARIO" == couverture ]]; then printf "auth|3|1|0|0\\nnova|12|0|0|0\\n"; else printf "auth|3|0|0|0\\nnova|12|0|0|0\\n"; fi',
   pg_dump: '[[ "$NOVA_FAKE_SCENARIO" != export ]] || exit 1\nprintf "base fictive"',
@@ -37,22 +45,46 @@ test(ageDirectory ? "La sauvegarde chiffre réellement les deux exports et exige
     }
     await writeFile(fakeAws, `
       const fs=require("node:fs");
+      const { createHash } = require("node:crypto");
       const args=process.argv.slice(2);
+      if (["apres-echeance", "franchissement"].includes(process.env.NOVA_FAKE_SCENARIO)) process.exit(11);
       if (args[args.indexOf("--endpoint-url")+1] !== "https://s3.fr-par.scw.cloud") process.exit(2);
       if (args.includes("put-object")) {
-        if (process.env.NOVA_FAKE_SCENARIO === "stockage") process.exit(7);
+        if (process.env.NOVA_FAKE_SCENARIO === "interruption") {
+          process.kill(process.ppid, "SIGTERM");
+          process.exit(0);
+        }
+        if (process.env.NOVA_FAKE_SCENARIO === "stockage") {
+          console.error("An error occurred (AccessDenied) when calling the PutObject operation: détail privé fictif");
+          process.exit(254);
+        }
         const path=args[args.indexOf("--body")+1];
-        if (fs.readFileSync(path).includes("base fictive")) process.exit(3);
-        fs.writeFileSync(process.env.NOVA_FAKE_SIZE, String(fs.statSync(path).size));
+        const bytes = fs.readFileSync(path);
+        const md5 = createHash("md5").update(bytes).digest("base64");
+        if (process.env.AWS_REQUEST_CHECKSUM_CALCULATION !== "when_required") process.exit(8);
+        if (args[args.indexOf("--content-md5")+1] !== md5 || bytes.includes("base fictive")) process.exit(3);
+        fs.writeFileSync(process.env.NOVA_FAKE_SIZE, String(bytes.length));
         if (process.env.NOVA_RECETTE_AGE_BIN) fs.copyFileSync(path, process.env.NOVA_FAKE_ARCHIVE);
         console.log(JSON.stringify({ VersionId:"version-fictive" }));
       } else if (args.includes("head-object")) {
+        if (process.env.NOVA_FAKE_SCENARIO === "lecture") {
+          console.error("An error occurred (403) when calling the HeadObject operation: détail privé fictif");
+          process.exit(254);
+        }
+        if (process.env.AWS_REQUEST_CHECKSUM_CALCULATION !== "when_supported") process.exit(9);
         if (args[args.indexOf("--version-id")+1] !== "version-fictive") process.exit(4);
         const at=new Date();
+        fs.writeFileSync(process.env.NOVA_FAKE_SIZE + ".date", at.toISOString());
         console.log(JSON.stringify({ ContentLength:Number(fs.readFileSync(process.env.NOVA_FAKE_SIZE,"utf8")),
-          LastModified:at.toISOString(), ObjectLockMode:process.env.NOVA_FAKE_SCENARIO==="protection" ? "GOVERNANCE" : "COMPLIANCE",
-          VersionId:process.env.NOVA_FAKE_SCENARIO==="version" ? "autre-version" : "version-fictive",
-          ObjectLockRetainUntilDate:new Date(at.getTime()+30*86400000).toISOString() }));
+          LastModified:at.toISOString(),
+          VersionId:process.env.NOVA_FAKE_SCENARIO==="version" ? "autre-version" : "version-fictive" }));
+      } else if (args.includes("get-object-retention")) {
+        if (args[args.indexOf("--version-id")+1] !== "version-fictive") process.exit(10);
+        const at = Date.parse(fs.readFileSync(process.env.NOVA_FAKE_SIZE + ".date","utf8"));
+        console.log(JSON.stringify({ Retention: {
+          Mode:process.env.NOVA_FAKE_SCENARIO==="protection" ? "GOVERNANCE" : "COMPLIANCE",
+          RetainUntilDate:new Date(at+30*86400000).toISOString(),
+        } }));
       } else process.exit(3);
     `);
     const executable = (name) => join(ageDirectory, process.platform === "win32" ? `${name}.exe` : name);
@@ -85,12 +117,20 @@ test(ageDirectory ? "La sauvegarde chiffre réellement les deux exports et exige
         ...process.env, NOVA_FIXTURE_BIN: bin, NOVA_FAKE_AWS: fakeAws, NOVA_FAKE_SIZE: payload, NOVA_FAKE_ARCHIVE: archive,
         NOVA_FAKE_SCENARIO: scenario, PGSERVICE: "nova-fictif", NOVA_BACKUP_AGE_RECIPIENT: recipient,
         NOVA_BACKUP_BUCKET: "fictif", NOVA_MONITOR_BACKUP_RECEIPT: receiptPath,
+        NOVA_BACKUP_LAST_DAY_UTC: "2027-02-10",
+        AWS_REQUEST_CHECKSUM_CALCULATION: "when_supported",
       },
     });
     const success = run("ok");
     assert.equal(success.status, 0, success.error?.message ?? success.stderr);
     assert.match(success.stdout, /"event":"sauvegarde.ok"/);
     const priorReceipt = await readFile(receiptPath, "utf8");
+    for (const scenario of ["apres-echeance", "franchissement"]) {
+      const arrêté = run(scenario);
+      assert.equal(arrêté.status, 0, arrêté.stderr);
+      assert.match(arrêté.stdout, /"event":"sauvegarde.hors_periode"/);
+      assert.equal(await readFile(receiptPath, "utf8"), priorReceipt);
+    }
     const evidence = JSON.parse(priorReceipt);
     assert.match(evidence.objectKey, /^nova\/\d{4}-\d{2}-\d{2}\/[a-f0-9-]+\.tar$/);
     assert.equal(evidence.versionId, "version-fictive");
@@ -135,10 +175,20 @@ test(ageDirectory ? "La sauvegarde chiffre réellement les deux exports et exige
     assert.match(incompleteCoverage.stderr, /"phase":"precontrole"/);
     assert.equal(await readFile(receiptPath, "utf8"), priorReceipt);
     assert.ok(Date.parse(JSON.parse(await readFile(`${receiptPath}.failure`, "utf8")).failedAt) >= Date.parse(evidence.verifiedAt));
-    for (const scenario of ["export", "stockage", "protection", "version"]) {
+    const failures = ["export", "stockage", "lecture", "protection", "version"];
+    if (process.platform !== "win32") failures.push("interruption");
+    for (const scenario of failures) {
       const failed = run(scenario);
       assert.ok(Number.isInteger(failed.status) && failed.status !== 0, failed.error?.message ?? failed.stderr);
       assert.match(failed.stderr, /"event":"sauvegarde.echec"/);
+      if (scenario === "interruption") assert.equal(failed.status, 143);
+      if (scenario === "stockage" || scenario === "lecture") {
+        const [operation, reason] = scenario === "stockage" ? ["put-object", "AccessDenied"] : ["head-object", "403"];
+        assert.equal(failed.status, 254);
+        const entry = JSON.parse(failed.stderr.trim());
+        assert.deepEqual([entry.operation, entry.reason], [operation, reason]);
+        assert.doesNotMatch(failed.stderr, /détail privé fictif/);
+      }
       assert.equal(await readFile(receiptPath, "utf8"), priorReceipt);
       const marker = JSON.parse(await readFile(`${receiptPath}.failure`, "utf8"));
       assert.ok(Date.parse(marker.failedAt) >= Date.parse(evidence.verifiedAt));

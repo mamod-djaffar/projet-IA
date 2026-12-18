@@ -62,6 +62,29 @@ export async function mesurerLectures(pages, url, référence) {
   return résultats;
 }
 
+async function ouvrirSessions(navigateur, url, nombre) {
+  const états = [];
+  for (let index = 0; index < nombre; index++) {
+    const contexte = await navigateur.newContext({ serviceWorkers: "block" });
+    try {
+      await contexte.route("**/*", (requête) =>
+        new URL(requête.request().url()).origin === url.origin ? requête.continue() : requête.abort());
+      const page = await contexte.newPage();
+      console.error(`Connecte le compte fictif ${index + 1} sur ${url.origin}.`);
+      await page.goto(new URL("/connexion", url).href, { waitUntil: "domcontentloaded", timeout: 12_000 });
+      await page.waitForURL((destination) => destination.origin === url.origin &&
+        destination.pathname === "/interne/demandes", { timeout: 300_000 }).catch((erreur) => {
+        if (erreur.name !== "TimeoutError") throw erreur;
+        throw new ErreurRecette(`Connexion du compte fictif ${index + 1} non confirmée dans Edge au bout de cinq minutes.`);
+      });
+      états.push(await contexte.storageState());
+    } finally {
+      await contexte.close();
+    }
+  }
+  return états;
+}
+
 async function exécuter(adresse, référence, fichier, scénario) {
   if (process.env.PWDEBUG || /\bpw\b|\*/.test(process.env.DEBUG ?? "")) {
     throw new ErreurRecette("Désactiver le débogage Playwright avant de charger des sessions privées.");
@@ -70,12 +93,21 @@ async function exécuter(adresse, référence, fichier, scénario) {
   try { url = origineRecette(adresse); }
   catch { throw new ErreurRecette("Indiquer l’origine HTTPS de recette avec les certificats vérifiés."); }
   if (!/^NS-[A-F0-9]{32}$/.test(référence ?? "") || !fichier) throw new ErreurRecette("Une référence fictive et un relevé de sessions sont requis.");
-  let états;
-  try { états = JSON.parse(await readFile(fichier, "utf8")); }
-  catch { throw new ErreurRecette("Le fichier privé de sessions Playwright est illisible."); }
-  const sessions = await lireSessions(états, url, scénario.sessions);
-  const navigateur = await chromium.launch({ channel: "msedge", headless: true });
+  const interactif = fichier === "--connexion";
+  if (interactif && scénario.nom !== "challenge") throw new ErreurRecette("La connexion dans Edge est réservée au scénario challenge.");
+  let sessions;
+  if (!interactif) {
+    let états;
+    try { états = JSON.parse(await readFile(fichier, "utf8")); }
+    catch { throw new ErreurRecette("Le fichier privé de sessions Playwright est illisible."); }
+    sessions = await lireSessions(états, url, scénario.sessions);
+  }
+  const navigateur = await chromium.launch({ channel: "msedge", headless: !interactif });
   try {
+    if (interactif) {
+      const états = await ouvrirSessions(navigateur, url, scénario.sessions);
+      sessions = await lireSessions(états, url, scénario.sessions);
+    }
     const pages = await Promise.all(sessions.map(async (storageState) => {
       const contexte = await contexteLecture(navigateur, url, { storageState });
       contexte.setDefaultTimeout(12_000);
@@ -92,7 +124,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   try {
     const [, , adresse, référence, fichier, option] = process.argv;
     if (!adresse || !référence || !fichier || process.argv.length > 6) {
-      throw new ErreurRecette("Usage : node tests/recette/45-lectures-cible.mjs ORIGINE RÉFÉRENCE FICHIER_SESSIONS.json [--challenge|--capacite]");
+      throw new ErreurRecette("Usage : node tests/recette/45-lectures-cible.mjs ORIGINE RÉFÉRENCE FICHIER_SESSIONS.json|--connexion [--challenge|--capacite]");
     }
     const scénario = scénarioLectures(option);
     const résultat = await exécuter(adresse, référence, fichier, scénario);

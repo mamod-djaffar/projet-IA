@@ -12,6 +12,8 @@ Première partie de la recette, menée sur des demandes fictives. Les vérificat
 
 Le 10 décembre, les six scénarios de connexion, liste, détail et traitement ont réussi dans Edge sur une base jetable, avec un service d’authentification simulé. Le contrôle distinct de PostgreSQL a réussi pour les quatre profils.
 
+Le 17 décembre, le test PostgreSQL a aussi réussi sur Supabase avec les comptes fictifs existants. Le visiteur et le compte désactivé ne voient aucune ligne. Les deux comptes actifs lisent le même périmètre. Les écritures SQL directes et la lecture de la clé de dépôt sont refusées. Sur la recette publiée, Edge a vérifié la redirection sans session même avec des en-têtes de transfert fournis par le client. Nginx refuse un autre nom d’hôte et ne journalise pas les paramètres. HTTPS est valide, les ports publics 3000 et 5432 ne répondent pas, et l’API publique Supabase refuse le schéma Nova. Les documents distinguent ce contrôle du test de retrait à session ouverte déjà acquis sur le banc. [Relevé de cible](4-cible-recette-groupee.md)
+
 | Accès | Vérification automatisée |
 |---|---|
 | Visiteur | Le navigateur renvoie à la connexion et PostgreSQL ne fournit aucune demande. |

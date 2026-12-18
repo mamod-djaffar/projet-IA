@@ -34,7 +34,11 @@ case "$1" in
       config) [[ "$2" == --quiet && -f "$compose" ]] ;;
       build)
         [[ "$*" == 'build next' && "$compose" != */projet-IA/scripts/exploitation/compose.nova.yaml ]]
-        [[ -f "${compose%/scripts/exploitation/compose.nova.yaml}/package-lock.json" ]]
+        contexte="${compose%/scripts/exploitation/compose.nova.yaml}"
+        [[ -f "$contexte/package-lock.json" ]]
+        mode_verificateur="$(stat -c '%a' "$contexte/scripts/exploitation/verifier-connexions.mjs")"
+        (( (8#$mode_verificateur & 0004) != 0 ))
+        [[ "$(stat -c '%a' "$contexte")" == 700 ]]
         touch "$BANQUE/image"
         printf '%s\n' build >> "$BANQUE/actions"
         ;;
