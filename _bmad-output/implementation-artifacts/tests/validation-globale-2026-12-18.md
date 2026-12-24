@@ -2,6 +2,8 @@
 
 Version publiée de référence `d11b085f9e2bf07dcbfe95ec014d4b7fb4c8ee3e`. La recette actuelle porte sur l’arbre de travail local et des données fictives. Les preuves datées de la cible ont été réutilisées. Les canaux email applicatifs n’ont pas été activés.
 
+La [contre-vérification du point 01 de l’audit](audit-securite-2026-12-18.md#suivi-de-la-correction-01--nextjs) consigne les résultats de la mise à jour locale de Next.js à part de cette campagne de référence.
+
 ## Périmètre et méthode
 
 Le cahier des charges pédagogique, le PRD, EXPERIENCE, DESIGN, l’architecture et les critères des cinq epics définissent le périmètre. Les tests de parcours métier ont commencé par le dépôt, la validation de la demande puis les accès et le traitement. Les suites de règles et de rendu complètent ce parcours. Les tests unitaires isolent un comportement. Les tests d’intégration exercent notamment des routes, services ou migrations. Les scénarios Edge d’un bout à l’autre passent par l’application locale et sa base fictive. Pour certains scénarios, le navigateur reste réel et les réponses Auth ou les erreurs réseau sont simulées.

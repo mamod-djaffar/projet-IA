@@ -2,6 +2,10 @@
 
 Le [rapport de validation fonctionnelle du 18 décembre](validation-globale-2026-12-18.md) actualise la recette des 27 stories, distingue les rejeux des preuves antérieures et présente le lot Git. Les résultats ci-dessous restent ceux de la campagne du 16 décembre.
 
+Le [rapport d’audit de sécurité du 18 décembre](audit-securite-2026-12-18.md) présente les contrôles récents sur la cible, les constats classés et les conditions du passage à des données réelles.
+
+Le [rejeu après mise à jour locale vers Next.js 16.5.3](audit-securite-2026-12-18.md#suivi-de-la-correction-01--nextjs) confirme 128 contrôles réussis, zéro échec non résolu et le scénario navigateur 1314 toujours ignoré. La compilation de production locale a réussi. Le registre de la version publiée et les autres constats de sécurité restent inchangés.
+
 Périmètre du 16 décembre 2026 : les 27 stories du challenge sur données fictives, FR-1 à FR-11 et NFR-1 à NFR-7. Les exercices du pilote réel restent disponibles pour une phase facultative. [Critères](../../planning-artifacts/epics.md) · [Détail des 27 stories](../suivi-27-stories.md)
 
 **État BMAD : 24 terminées, 3 en cours.** Les stories ouvertes sont 4.6, 4.7 et 4.9. Le suivi détaille les critères acquis et les interventions pour chacune. [Suivi BMAD](../sprint-status.yaml) · [Tableau exhaustif](../suivi-27-stories.md)
