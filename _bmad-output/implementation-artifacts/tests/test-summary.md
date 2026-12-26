@@ -6,6 +6,8 @@ Le [rapport d’audit de sécurité du 18 décembre](audit-securite-2026-12-18.m
 
 Le [rejeu après mise à jour locale vers Next.js 16.5.3](audit-securite-2026-12-18.md#suivi-de-la-correction-01--nextjs) confirme 128 contrôles réussis, zéro échec non résolu et le scénario navigateur 1314 toujours ignoré. La compilation de production locale a réussi. Le registre de la version publiée et les autres constats de sécurité restent inchangés.
 
+Le [bilan après mise à jour Supabase vers PostgreSQL 17.12](audit-securite-2026-12-18.md#résultats-après-la-mise-à-jour--26-décembre-2026) confirme 128 réussites dans la campagne de référence, deux exercices ciblés supplémentaires et aucun échec non résolu. Sur la cible, la version, les volumes, les permissions SQL, les deux canaux email désactivés et les deux premiers points quotidiens sont vérifiés. Les huit contrôles de la recette connectée en Edge ont réussi sur le site publié le 26 décembre. Le point 03 est clos. Le scénario 1314 du banc isolé reste ignoré.
+
 Le [point 02 de l’audit est clos](audit-securite-2026-12-18.md#suivi-de-la-correction-02--inscription-libre-supabase-auth). Le 24 décembre, Supabase a confirmé `disable_signup: true` et rejeté l’inscription avec `422 signup_disabled`. Le contrôle d’administration en lecture a réussi et les 24 tests ciblés Auth, sessions et accès sont passés.
 
 Le [suivi du point 02, inscription libre Supabase Auth](audit-securite-2026-12-18.md#suivi-de-la-correction-02--inscription-libre-supabase-auth) consigne le réglage côté serveur, la campagne du 24 décembre et le test ciblé d’invitation administrative sur banc isolé.

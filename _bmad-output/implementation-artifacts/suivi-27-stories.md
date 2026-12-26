@@ -4,12 +4,12 @@
 
 **Total** — 27 terminées, 0 ouverte. Les cinq epics sont terminés. Le pilote réel de deux semaines, la formation réelle, la comparaison des oublis, la généralisation et la charge à 20 connexions simultanées et 10 000 demandes restent des perspectives facultatives d’exploitation réelle.
 
-Le [tableau détaillé des 27 stories](tests/validation-globale-2026-12-18.md#matrice-des-27-stories) présente les 95 critères, les résultats actuels et la réserve sur la première échéance quotidienne de sauvegarde.
+Le [tableau détaillé des 27 stories](tests/validation-globale-2026-12-18.md#matrice-des-27-stories) présente les 95 critères. Le 24 décembre, Mamod a levé la réserve sur la première échéance quotidienne de sauvegarde après vérification des six premiers passages planifiés.
 
 | Travail restant | Nombre | Stories |
 |---|---:|---|
 | Chaîne périodique et compte rendu sur la cible | 0 | 4.6. Exercice réel sur la cible, DOWN et UP reçus sur Yahoo et Proton. |
-| Sauvegarde externe et restauration | 0 | 4.7. Compte dédié, export et restauration de la version exacte vérifiés. Déclenchement planifié testé et calendrier quotidien actif. |
+| Sauvegarde externe et restauration | 0 | 4.7. Compte dédié, export et restauration de la version exacte vérifiés. Six passages quotidiens réussis du 19 au 24 décembre. Le reçu du 24 correspond à la version protégée sur Scaleway. |
 | Dossier de décision de remise | 0 | 4.9. Remise pédagogique validée le 18 décembre 2026. |
 
 | Story et intitulé | Statut BMAD | Critères validés ou preuves disponibles | Critères restant à satisfaire | Intervention de Mamod |
